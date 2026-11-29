@@ -32,7 +32,7 @@ public static partial class EnemyTextConverter
 
     internal static string TraitBodyText(SkillTextData trait)
     {
-        string body = SkillBodyText(trait);
+        string body = SkillTextConverter.BodyText(trait);
         int fields = body.IndexOf('\n');
         if (fields < 0 || !body.Substring(fields + 1).StartsWith("【パッシブ効果】", StringComparison.Ordinal))
             throw new InvalidOperationException("特性にはパッシブ効果を指定してください：" + trait.Skill.Name);

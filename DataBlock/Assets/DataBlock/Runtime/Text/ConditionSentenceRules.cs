@@ -6,6 +6,13 @@ public static partial class SkillTextConverter
 {
     private static readonly SkillTextRule[] ConditionRules =
     {
+        new SkillTextRule(ConditionType.UnlearnedTitleCategory, "称号〈{0}〉の未習得", RuleNamePattern),
+        new SkillTextRule(ConditionType.ReachLevelWithoutDeclaring, "これまで1度も〈{0}〉を宣言する事なく{1}レベルに到達", RuleNamePattern, RulePositivePattern),
+        new SkillTextRule(ConditionType.ReachLevelWithItemCategory, "自身が〈{0}〉を{1}個所有して{2}レベルに到達", RuleNamePattern, RulePositivePattern, RulePositivePattern),
+        new SkillTextRule(ConditionType.ReachLevelWithNamedItemMinimum, "《{0}》を{1}枚以上所有して{2}レベルに到達", RuleNamePattern, RulePositivePattern, RulePositivePattern),
+        new SkillTextRule(ConditionType.ReachLevelWithoutUsingItem, "《{0}》を一度も使用する事なく{1}レベルに到達", RuleNamePattern, RulePositivePattern),
+        new SkillTextRule(ConditionType.ReachLevelWithoutLossPrevention, "《{0}》によって1度もロストを無効にすることなく{1}レベルに到達", RuleNamePattern, RulePositivePattern),
+        new SkillTextRule(ConditionType.ReachLevelWithoutRolls, "1度も{0}ロールも{1}ロールも行うことなく{2}レベルに到達", RuleNamePattern, RuleNamePattern, RulePositivePattern),
         new SkillTextRule(ConditionType.NotNormallySelectable, "通常選択不可"),
         new SkillTextRule(ConditionType.RequiresCharacterApproval, "管理者によるキャラ設定のチェックが必要"),
         new SkillTextRule(ConditionType.ExcludedRaceCategories, "自身の種族が〈{0}〉以外", RuleNamePattern),
@@ -267,6 +274,9 @@ public static partial class SkillTextConverter
         text = RegexReplace(text, @"戦闘中([0-9]+)度だけ[。、](?=\s*(?:キャラクター|自身|$))", "戦闘中$1度だけ, ");
         text = RegexReplace(text, @"〈([^〉]+)〉と〈([^〉]+)〉を1つ選択", "〈$1〉と〈$2〉を選択");
         text = RegexReplace(text, @"1日([0-9]+)度(?:まで|だけ)", "1日$1回まで");
+        text = RegexReplace(text, @"自身が〈([^〉]+)〉ではない", "自身の種族が〈$1〉以外");
+        text = RegexReplace(text, @"自身が-([^、,\-]+)-、-([^、,\-]+)-を一度も使用する事なく([0-9]+)レベルに到達",
+            "《$1》を一度も使用する事なく$3レベルに到達, 《$2》を一度も使用する事なく$3レベルに到達");
         text = text.Replace("味方全体を対象に", "味方キャラクターを全体を選択");
         text = RegexReplace(text, @"種族が《([^《》、]+(?:》、《[^《》、]+)+)》のいずれか。?", "自身の種族が《$1》のいずれかであること");
         text = text.Replace("》、《", ", ");

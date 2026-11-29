@@ -593,6 +593,20 @@ public enum ConditionType
     SelectOtherAllies = 487,
     /// <summary>全滅ロールを行った時に宣言できる。</summary>
     WhenWipeRoll = 488,
+    /// <summary>指定した分類の称号をまだ習得していない。</summary>
+    UnlearnedTitleCategory = 489,
+    /// <summary>指定分類のいずれも宣言せず指定レベルに到達する。</summary>
+    ReachLevelWithoutDeclaring = 490,
+    /// <summary>指定分類の品を記載個数所有した状態で指定レベルに到達する。</summary>
+    ReachLevelWithItemCategory = 491,
+    /// <summary>指定アイテムを必要数以上所有して指定レベルに到達する。</summary>
+    ReachLevelWithNamedItemMinimum = 492,
+    /// <summary>指定アイテムを使用せず指定レベルに到達する。</summary>
+    ReachLevelWithoutUsingItem = 493,
+    /// <summary>指定の効果でロストを取り消さず指定レベルに到達する。</summary>
+    ReachLevelWithoutLossPrevention = 494,
+    /// <summary>指定された二種類のロールをいずれも行わず指定レベルに到達する。</summary>
+    ReachLevelWithoutRolls = 495,
 }
 [Serializable]
 public class ConditionEntry

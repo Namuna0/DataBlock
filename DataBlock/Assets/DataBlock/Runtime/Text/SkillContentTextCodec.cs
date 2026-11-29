@@ -82,7 +82,9 @@ public static partial class SkillTextConverter
     private static string StackAmount(string value)
     {
         value = Need(value, "スタック数").Replace("×", "*");
+        value = RegexReplace(value, @"^\*?\[(現在の[A-Z]+)\*([0-9.]+)\]$", "[$1]*$2");
         if (M(value, @"^[0-9]+$").Success) { Number(value, 1, "スタック数"); return value; }
+        if (M(value, @"^\[現在の[A-Z]+\]\*(?:[1-9][0-9]*(?:\.[0-9]+)?|0\.[0-9]*[1-9][0-9]*)$").Success) return value;
         Match formula = M(value, @"^\[スキル値([0-9]+)の武器威力\](?:\*([0-9]+(?:\.[0-9]+)?))?$");
         if (M(value, @"^(?:[1-9][0-9]*\+)?(?:[1-9][0-9]*d[1-9][0-9]*|[1-9][0-9]*)\*\[[^\[\]。*]+B\]$").Success ||
             M(value, @"^\[スキル値[1-9][0-9]*\]\*(?:[1-9][0-9]*(?:\.[0-9]+)?|0\.[0-9]*[1-9][0-9]*)$").Success ||

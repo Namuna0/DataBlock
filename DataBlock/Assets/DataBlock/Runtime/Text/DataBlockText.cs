@@ -24,6 +24,24 @@ internal static class DataBlockText
         return GetRegex(@"\n?[ \t]*<br\s*/?>[ \t]*\n?", RegexOptions.IgnoreCase).Replace(text, "\n");
     }
 
+    internal static List<string> SplitPlainByCategory(string text, Func<string, bool> matchesCategory)
+    {
+        var lines = text.Split('\n');
+        var blocks = new List<string>();
+        int start = 0;
+        for (int i = 1; i + 1 < lines.Length; i++)
+        {
+            if (!GetRegex(@"^《[^《》]+》$").IsMatch(lines[i].Trim())) continue;
+            int next = i + 1;
+            while (next < lines.Length && string.IsNullOrWhiteSpace(lines[next])) next++;
+            if (next == lines.Length || !matchesCategory(lines[next].Trim())) continue;
+            blocks.Add(string.Join("\n", lines, start, i - start));
+            start = i;
+        }
+        blocks.Add(string.Join("\n", lines, start, lines.Length - start));
+        return blocks;
+    }
+
     internal static List<string> ReadBlocks(string text, string kind, bool keepFences = true,
         Func<string, List<string>> splitPlain = null, string openingPattern = OpeningPattern)
     {

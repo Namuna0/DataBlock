@@ -2,6 +2,8 @@ public static partial class SkillTextConverter
 {
     private static void RegisterActiveRules(RuleSection rules)
     {
+        rules.Add(EffectContentType.ChooseNoncombatActivationRoll, "自身は次の{0}回の戦闘以外のスキルの宣言時、発動ロールを{1}回行い一つの結果を選んで適用しても良い。", RulePositivePattern, RulePositivePattern);
+        rules.Add(EffectContentType.InitiativeResultFactor, "自身の行動順ロールによる達成値は×{0}倍される。", RuleFactorPattern);
         rules.Add(EffectContentType.NextSkillStatBonus, "次の{0}回のスキルで参照される{1}は{2}される。", RulePositivePattern, RuleNamePattern, @"[+-][0-9]+(?:\.[0-9]+)?");
         rules.Add(EffectContentType.IgnoreSeasonOnHigherRoll, "ダイスロール{0}を行い達成値が季節ロールの値を超えているなら。自身は季節ロールの効果を無視してもよい。", ArithmeticPattern);
         rules.Add(EffectContentType.SwapEquipmentInTwoSlots, "装備している{0}と{1}の装備と対象装備を入れ替える。", @"[^〈〉《》【】、,。\s]+", @"[^〈〉《》【】、,。\s]+");

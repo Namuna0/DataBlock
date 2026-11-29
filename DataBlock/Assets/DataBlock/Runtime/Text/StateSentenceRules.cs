@@ -2,6 +2,8 @@ public static partial class SkillTextConverter
 {
     private static void RegisterStateRules(RuleSection rules)
     {
+        rules.Add(EffectContentType.ExtraDamagePerStack, "自身のあらゆる与ダメージに追加で([スタック]*{0})倍のダメージを与える。", RuleFactorPattern);
+        rules.Add(EffectContentType.RecoverAdditionalDamage, "自身はこの追加ダメージ分の{0}を回復する。", RuleResourcePattern);
         rules.Add(EffectContentType.StackBasedResourceMaximumLoss, "自身の{0}最大値はスタックごとに{1}減少する。", RuleResourcePattern, RulePositivePattern);
         rules.Add(EffectContentType.StackTaggedPowerFactor, "自身は〈{0}〉かつ〈{1}〉による威力は×(1+{2}×[スタック])倍される。", RuleNamePattern, RuleNamePattern, RuleFactorPattern);
         rules.Add(EffectContentType.ReceivedResourceRecoveryFactor, "自身が受けるリソースの回復効果が×{0}倍される。", RuleFactorPattern);

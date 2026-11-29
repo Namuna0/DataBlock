@@ -2548,6 +2548,20 @@ public enum EffectContentType
     ThresholdRangeExample = 1873,
     /// <summary>該当する不利属性の値に係数を掛けて属性被ダメージを乗算する。</summary>
     WeakElementDamageFactor = 1871,
+    /// <summary>この種別のスキルを装備している間、キャラクターのロストを防ぐ。</summary>
+    PreventLossWhileEquipped = 1874,
+    /// <summary>次の指定回数の戦闘外のスキル宣言で複数回振り、いずれかの発動結果を選べる。</summary>
+    ChooseNoncombatActivationRoll = 1875,
+    /// <summary>他のプレイヤーとの模擬戦に勝った時、通貨を受け取れる。</summary>
+    OptionalDuelVictoryCurrency = 1876,
+    /// <summary>エリアごとの一日の回数制限内で、移動時に永続スタックを得る。</summary>
+    PermanentStacksOnTravel = 1877,
+    /// <summary>自身の行動順ロールの達成値を乗算する。</summary>
+    InitiativeResultFactor = 1878,
+    /// <summary>与えたダメージに、現在のスタック数と係数に応じた追加ダメージを加える。</summary>
+    ExtraDamagePerStack = 1879,
+    /// <summary>この効果が追加したダメージ分だけ指定したリソースを回復する。</summary>
+    RecoverAdditionalDamage = 1880,
 }
 /// <summary>効果一つの種類と引数。適用元の名前・欄・発動条件は親データが保持する。</summary>
 [Serializable]

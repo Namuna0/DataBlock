@@ -95,6 +95,10 @@ internal sealed class DataBlockJsonExport
         switch (data)
         {
             case SkillTextData _: SplitSkill(root); break;
+            case TitleTextData _:
+                SplitSkill(root["Definition"].AsObject());
+                foreach (var skill in root["Skills"].AsArray()) SplitSkill(skill.AsObject());
+                break;
             case LifePathTextData _:
             case CharacterProfileData _: SplitSkill(root["Definition"].AsObject()); break;
             case SiegeWeaponData _: SplitSkill(root["Action"].AsObject()); break;
@@ -140,6 +144,7 @@ internal sealed class DataBlockJsonExport
         {
             string kind = cell.Data switch
             {
+                TitleTextData _ => "title",
                 LifePathTextData _ => "lifePath",
                 AreaTextData _ => "area",
                 SkillTextData _ => "skill",

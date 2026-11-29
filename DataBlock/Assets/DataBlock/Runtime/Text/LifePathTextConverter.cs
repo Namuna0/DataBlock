@@ -24,23 +24,8 @@ public static class LifePathTextConverter
     public static string Normalize(string text) =>
         string.Join("\n\n", SkillTextConverter.InputBlocks(text, SplitPlain).Select(block => Build(ParseBlock(block))));
 
-    private static List<string> SplitPlain(string text)
-    {
-        var lines = text.Split('\n');
-        var blocks = new List<string>();
-        int start = 0;
-        for (int i = 1; i + 1 < lines.Length; i++)
-        {
-            if (!DataBlockText.GetRegex(@"^《[^《》]+》$").IsMatch(lines[i].Trim())) continue;
-            int next = i + 1;
-            while (next < lines.Length && string.IsNullOrWhiteSpace(lines[next])) next++;
-            if (next == lines.Length || !DataBlockText.GetRegex(@"^〈(?:[^〉]+[,、]\s*)?ライフパス(?:[,、][^〉]+)?〉$").IsMatch(lines[next].Trim())) continue;
-            blocks.Add(string.Join("\n", lines, start, i - start));
-            start = i;
-        }
-        blocks.Add(string.Join("\n", lines, start, lines.Length - start));
-        return blocks;
-    }
+    private static List<string> SplitPlain(string text) =>
+        DataBlockText.SplitPlainByCategory(text, line => DataBlockText.GetRegex(@"^〈(?:[^〉]+[,、]\s*)?ライフパス(?:[,、][^〉]+)?〉$").IsMatch(line));
 
     private static LifePathTextData ParseBlock(string block)
     {

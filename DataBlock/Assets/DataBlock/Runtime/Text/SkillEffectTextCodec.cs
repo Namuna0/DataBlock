@@ -387,6 +387,8 @@ public static partial class SkillTextConverter
         if (m.Success) return ReadRecovery(m.Groups[1].Success ? ActorKey(m.Groups[1].Value) : "Self", m.Groups[2].Value, m.Groups[3].Value);
         m = M(s, @"^([A-Z]+)([0-9]+)回復。?$");
         if (m.Success) return Content(EffectContentType.RestoreResource, "Self", m.Groups[1].Value, m.Groups[2].Value);
+        m = M(s, @"^(?:味方全体|味方キャラクター全員)は《([^》]+)》状態になる。?$");
+        if (m.Success) return Content(EffectContentType.ApplyState, "AllAllies", m.Groups[1].Value);
         m = M(s, @"^自身を除くすべての敵キャラクターは\s*(?:([0-9]+)ターンの間)?《([^》]+)》状態(?:になる|となる)。?$");
         if (m.Success) return m.Groups[1].Success ? Content(EffectContentType.ApplyState, "AllEnemiesExceptSelf", m.Groups[2].Value, m.Groups[1].Value) : Content(EffectContentType.ApplyState, "AllEnemiesExceptSelf", m.Groups[2].Value);
         m = M(s, @"^(自身|対象|付与者)(?:へ|に|を)(?:([0-9]+)ターンの間)?《([^》]+)》(?>状態を付与する|状態にする|にする)。?$");

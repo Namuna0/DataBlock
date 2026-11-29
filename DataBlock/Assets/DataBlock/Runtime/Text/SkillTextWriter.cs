@@ -6,6 +6,19 @@ using System.Text;
 
 public static partial class SkillTextConverter
 {
+    internal static string BodyText(SkillTextData skill)
+    {
+        string[] lines = Build(skill).Replace("\r\n", "\n").Split('\n');
+        if (lines.Length < 3 || !lines[0].StartsWith("```", StringComparison.Ordinal) || lines[lines.Length - 1] != "```")
+            throw new InvalidOperationException("スキルのコードフェンスが不正です。");
+        return string.Join("\n", lines.Skip(1).Take(lines.Length - 2));
+    }
+
+    internal static void WriteGrantedSkill(StringBuilder builder, SkillTextData skill)
+    {
+        builder.AppendLine().Append("●スキル：").AppendLine(BodyText(skill));
+    }
+
     internal static string CostText(ResourceCost cost)
     {
         Require(cost != null && cost.Amount >= 0);
@@ -120,7 +133,16 @@ public static partial class SkillTextConverter
             texts.AddRange(WriteEffectContents(effect));
         IEnumerable<EffectDefinition> overrides = skill.Overrides.Where(x => x.Type == type);
         if (type == EffectType.SecondSpike || type == EffectType.ThirdSpike) overrides = overrides.OrderBy(x => x.Triggers.Count == 0 ? 0 : 1);
-        foreach (var effect in overrides) texts.AddRange(effect.Contents.Select(c => OverrideText(skill, effect, c)));
+        foreach (var effect in overrides)
+        {
+            var parts = effect.Contents.Select(c => OverrideText(skill, effect, c)).ToList();
+            // 同じ補正に属する短形式の加算値は、再解析しても一組になるように書き出す。
+            if (type == EffectType.Passive && effect.Triggers.Count == 0 && parts.Count > 1 &&
+                effect.Contents.All(c => c.Type == EffectContentType.ModifyStat) &&
+                parts.All(p => M(p, @"^[^,、。\s+-]+[+-][0-9]+(?:\.[0-9]+)?$").Success))
+                texts.Add(string.Join(", ", parts));
+            else texts.AddRange(parts);
+        }
         foreach (var effect in deferred)
             texts.AddRange(WriteEffectContents(effect));
         if (texts.Count == 0)

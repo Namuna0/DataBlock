@@ -28,6 +28,7 @@ public sealed class RulebookCell
 
     public string BuildText()
     {
+        if (Data is TitleTextData title) return TitleTextConverter.Build(title);
         if (Data is LifePathTextData lifePath) return LifePathTextConverter.Build(lifePath);
         if (Data is AreaTextData area) return AreaTextConverter.Build(area);
         if (Data is ItemTextData item) return ItemTextConverter.Build(item);
@@ -129,6 +130,7 @@ public static class RulebookCsv
         string filterText = enemy ? categories : source;
         if ((filterText.Contains("秘匿") || filterText.Contains("兵器")) && !IncludedNames.Contains(name))
             return Exclude(name, "「秘匿」または「兵器」の除外条件に該当します。");
+        bool isTitle = hasCategories && TitleTextConverter.HasTitleCategory(categories);
         bool lifePath = hasCategories && DataBlockText.GetRegex(@"(?:^〈|[,，、]\s*)ライフパス(?=[,，、〉])").IsMatch(categories);
         bool profile = lines.Any(s => s.StartsWith("【種族能力値ボーナス】") || s.StartsWith("【クラス能力値】")) ||
                        categories == "〈種族〉" || categories.StartsWith("〈種族,");
@@ -138,7 +140,7 @@ public static class RulebookCsv
         bool itemRecord = hasCategories && lines.Any(line => line.StartsWith("【レアリティ】", StringComparison.Ordinal));
         if (!equipment && !itemRecord && title.Groups[2].Success)
             return Exclude(name, "グレード指定に対応する装備またはアイテムの項目がありません。");
-        if (!lifePath && !area && !prize && !enemy && !equipment && !itemRecord)
+        if (!isTitle && !lifePath && !area && !prize && !enemy && !equipment && !itemRecord)
         {
             string reason = SkillDraftReason(lines, profile || siege);
             if (reason != null) return Exclude(name, reason);
@@ -146,7 +148,8 @@ public static class RulebookCsv
         try
         {
             object data;
-            if (lifePath)
+            if (isTitle) data = TitleTextConverter.Parse(source);
+            else if (lifePath)
             {
                 var path = LifePathTextConverter.Parse(source);
                 if (!string.IsNullOrEmpty(columnHeader))

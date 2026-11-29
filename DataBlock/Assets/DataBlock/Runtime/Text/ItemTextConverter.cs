@@ -266,7 +266,7 @@ public static partial class ItemTextConverter
             {
                 sb.AppendLine();
                 if (item.Actions.Count == 0) sb.Append("●スキル：");
-                sb.AppendLine(EnemyTextConverter.SkillBodyText(skill));
+                sb.AppendLine(SkillTextConverter.BodyText(skill));
             }
             if (item.GradeAdjustments.Count > 0)
             {

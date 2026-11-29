@@ -75,7 +75,7 @@ public static partial class EquipmentTextConverter
                 builder.AppendLine("- " + EquipmentGradeAdjustmentText(adjustment));
         }
 
-        foreach (SkillTextData skill in equipment.Skills) WriteGrantedSkill(builder, skill);
+        foreach (SkillTextData skill in equipment.Skills) SkillTextConverter.WriteGrantedSkill(builder, skill);
 
         if (!string.IsNullOrWhiteSpace(equipment.Flavor))
         {
@@ -128,18 +128,5 @@ public static partial class EquipmentTextConverter
             }
         }
         return string.Join(", ", texts);
-    }
-
-    private static void WriteGrantedSkill(StringBuilder builder, SkillTextData skill)
-    {
-        string built = SkillTextConverter.Build(skill);
-        string[] lines = built.Replace("\r\n", "\n").Split('\n');
-        if (lines.Length < 3 || lines[0] != "```" || lines[lines.Length - 1] != "```")
-            throw new InvalidOperationException("装備スキルの再構築結果が不正です。");
-        string expectedName = "《" + Need(skill.Skill.Name, "装備スキル名") + "》";
-        if (lines[1] != expectedName) throw new InvalidOperationException("装備スキル名の再構築結果が一致しません。");
-        builder.AppendLine();
-        builder.AppendLine("●スキル：" + expectedName);
-        for (int i = 2; i < lines.Length - 1; i++) builder.AppendLine(lines[i]);
     }
 }

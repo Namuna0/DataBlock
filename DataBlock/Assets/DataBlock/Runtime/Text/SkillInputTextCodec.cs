@@ -14,7 +14,8 @@ public static partial class SkillTextConverter
             lines[i] = lines[i].Replace("攻撃攻撃する", "攻撃する").Replace("によるをスキル値", "によるスキル値")
                 .Replace("発動ロールの達成値は1d", "発動ロールは1d").Replace("に変化する。。", "に変化する。")
                 .Replace("レシピ記載のアイテムを入手する事が出来ます", "レシピ記載のアイテムを入手する事が出来る")
-                .Replace("自信を除くキャラクター", "自身を除くキャラクター");
+                .Replace("自信を除くキャラクター", "自身を除くキャラクター")
+                .Replace("片方の結果を選んで適応しても良い", "一つの結果を選んで適用しても良い");
             if (i + 1 < lines.Length && M(lines[i], @"この攻撃によって対象を《[^》]+》状態にした場合。$").Success &&
                 M(lines[i + 1].Trim(), @"^[^《》。]+ロールの結果は必ず《[^》]+》となる。?$").Success)
             {
@@ -238,6 +239,7 @@ public static partial class SkillTextConverter
                 line += source[++i].Trim();
             line = RegexReplace(line, @"このスキルの消費リソースの([A-Z]+)が足りない時、可能な限り\1を支払い不足分を次のターン開始時に消費する事でアクティブ効果を発動できる。",
                 "このスキルの消費リソースの$1が足りない時、可能な限り支払い、不足分を自身の次のターン開始時に消費する事でアクティブ効果を発動できる。");
+            line = RegexReplace(line, @"エリアに付き1日([0-9]+)回まで[,、]\s*エリアを移動する時、永続的に《([^》]+)》スタックを×([0-9]+)得る。", "エリアにつき1日$1回までエリアを移動する時、永続的に《$2》スタックを$3得る。");
             var cost = M(line, stackCost);
             if (cost.Success)
             {
@@ -282,6 +284,7 @@ public static partial class SkillTextConverter
         {
             string line = raw;
             line = line.Replace("さらに、", "さらに");
+            line = RegexReplace(line, @"自身の([A-Z]+最大値)は(-[0-9]+)減少[、,]\s*([A-Z]+最大値)は×([0-9.]+)倍される。", "$1$2\n$3が×$4倍される。");
             line = RegexReplace(line, @"^((?:【パッシブ効果】)?)([A-Z]+が[0-9]+以下になった時、.+?ロールを行う必要がない。)$", "$1自身は$2");
             line = RegexReplace(line, @"自身は([A-Z]+)が存在せず《([^》]+)》状態にならない。", "自身は$1が存在しない。\n自身は《$2》状態にならない。");
             line = RegexReplace(line, @"自身[はの]([A-Z]+)(?:と|及び)([A-Z]+)を回復する(?:事が出来|ことができ)なくなる。", "自身は$1を回復することができなくなる。\n自身は$2を回復することができなくなる。");

@@ -10,6 +10,10 @@ public static partial class SkillTextConverter
 
     private static void RegisterPassiveRules(RuleSection rules)
     {
+        rules.Add(EffectContentType.AdditionalRaceCategory, "自身は〈{0}〉として扱われる。", RuleNamePattern);
+        rules.Add(EffectContentType.PreventLossWhileEquipped, "この{0}を装備している限り、キャラクターはロストしません。", RuleNamePattern);
+        rules.Add(EffectContentType.OptionalDuelVictoryCurrency, "RPで他プレイヤーのキャラクターと模擬戦を行い勝利した時、{0}ジルダを受け取っても良い。", RulePositivePattern);
+        rules.Add(EffectContentType.PermanentStacksOnTravel, "エリアにつき1日{0}回までエリアを移動する時、永続的に《{1}》スタックを{2}得る。", RulePositivePattern, RuleNamePattern, RulePositivePattern);
         RegisterTraitRules(rules);
         RegisterProgressionRules(rules);
         rules.Add(EffectContentType.IncreaseItemCapacityBySize, "自身の所持できるサイズ{0}のアイテムは{1}追加される。", @"[^〈〉《》【】、,。\s]+", RuleSignedPattern);

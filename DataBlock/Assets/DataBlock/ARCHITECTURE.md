@@ -7,6 +7,11 @@
 - スキルは表示名ではなく、変更しない `SkillCatalogRecord.Id` で識別します。
 - 1万件を1つの巨大データへ保存しない場合は、`SkillCatalogSharding` で固定数のShardへ決定的に分割します。同じIDは常に同じShardへ入ります。
 
+## 称号
+
+単体の称号は Unity の `TitleDataBlock`、一覧は「Tools → DataBlock → ルールブックCSV」から変換できます。CSV は分類に `称号` があるセルを `title` として取り込みます。
+`TitleTextData` の `Definition` に称号本体の条件・効果・フレーバー、`Skills` に「●スキル」で付与するスキルを記録します。称号能力値・称号属性値・レアリティ・武器威力は個別の項目です。状態と召喚の定義は、本体と付与スキルの両方から共通のJSON出力へ取り出します。
+
 ## フォルダー
 
 - `DataBlock.cs`: スキル用MonoBehaviourのエントリーポイント。

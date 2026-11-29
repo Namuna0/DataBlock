@@ -50,7 +50,7 @@ public static partial class EnemyTextConverter
         foreach (SkillTextData skill in enemy.Skills)
         {
             sb.AppendLine();
-            sb.AppendLine(SkillBodyText(skill));
+            sb.AppendLine(SkillTextConverter.BodyText(skill));
         }
 
         WriteDrops(sb, enemy);
@@ -195,14 +195,6 @@ public static partial class EnemyTextConverter
         }
         ValidateDrops(enemy);
         return enemy;
-    }
-
-    internal static string SkillBodyText(SkillTextData skill)
-    {
-        string[] lines = SkillTextConverter.Build(skill).Replace("\r\n", "\n").Split('\n');
-        if (lines.Length < 3 || !lines[0].StartsWith("```", StringComparison.Ordinal) || lines[lines.Length - 1] != "```")
-            throw new InvalidOperationException("行動スキルのコードフェンスが不正です。");
-        return string.Join("\n", lines.Skip(1).Take(lines.Length - 2));
     }
 
     private static List<string> InputBlocks(string source) =>

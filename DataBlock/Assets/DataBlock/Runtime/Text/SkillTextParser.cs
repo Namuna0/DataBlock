@@ -362,7 +362,7 @@ public static partial class SkillTextConverter
             { cost.Kind = CostKind.SelectedCategoryItem; cost.Resource = m.Groups[1].Value; cost.Amount = Number(m.Groups[2].Value, 1, "アイテム数"); }
             else if ((m = M(part, @"^〈([^〉]+)〉-([0-9]+)$")).Success)
             { cost.Kind = CostKind.ItemCategory; cost.Resource = m.Groups[1].Value; cost.Amount = Number(m.Groups[2].Value, 1, "アイテム数"); }
-            else if ((m = M(part, @"^(?:〈([^〉]+)〉|《([^》]+)》)\s*[×x]\s*([0-9]+)$")).Success)
+            else if ((m = M(part, @"^(?:所有品から)?(?:〈([^〉]+)〉|《([^》]+)》)\s*[×x]\s*([0-9]+)$")).Success)
             {
                 cost.Kind = m.Groups[1].Success ? CostKind.ItemCategory : CostKind.ItemName;
                 cost.Resource = m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value;

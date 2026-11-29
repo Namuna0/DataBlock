@@ -211,7 +211,7 @@ internal static class AreaRollTextCodec
             {
                 if (events == null || !events.TryGetValue(row.EventId, out var e) || e == null)
                     throw new InvalidOperationException("エリアイベントの定義が見つかりません：" + row.EventId);
-                lines.AddRange(EnemyTextConverter.SkillBodyText(e.Action).Split('\n').Skip(1));
+                lines.AddRange(SkillTextConverter.BodyText(e.Action).Split('\n').Skip(1));
                 if (!string.IsNullOrEmpty(e.FollowUpCondition)) lines.Add(e.FollowUpCondition);
                 if (!string.IsNullOrEmpty(e.FollowUpDice))
                 {

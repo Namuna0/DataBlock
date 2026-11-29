@@ -55,6 +55,16 @@ public static partial class SkillTextConverter
         return values;
     }
 
+    internal static string ProfileBonusText(List<ProfileBonus> list, bool percent)
+    {
+        Require(list != null && list.All(x => x != null));
+        if (list.Count == 0) return "";
+        string body = string.Join(", ", list.Select(x => Need(x.Stat, "能力値") +
+            x.Amount.ToString("+0;-0;+0", CultureInfo.InvariantCulture) + (percent ? "%" : "")));
+        ProfileBonuses(body, percent);
+        return body;
+    }
+
     private static List<string> ProfileNames(string value)
     {
         value = value.TrimStart(',', '、', ' ');
@@ -104,11 +114,8 @@ public static partial class SkillTextConverter
         if (job) fields.Add("【ランク】" + data.Rank);
         void Stats(string label, List<ProfileBonus> list, bool percent)
         {
-            if (list.Count == 0) return;
-            Require(list.All(x => x != null));
-            string body = string.Join(", ", list.Select(x => Need(x.Stat, label) + x.Amount.ToString("+0;-0;+0", CultureInfo.InvariantCulture) + (percent ? "%" : "")));
-            ProfileBonuses(body, percent);
-            fields.Add("【" + label + "】" + body);
+            string body = ProfileBonusText(list, percent);
+            if (body.Length > 0) fields.Add("【" + label + "】" + body);
         }
         void Names(string key, List<string> items, string prefix = "", string suffix = "")
         {

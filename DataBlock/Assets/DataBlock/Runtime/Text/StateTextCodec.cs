@@ -65,6 +65,7 @@ public static partial class SkillTextConverter
         if (text.TrimEnd('。') == "自身はあらゆる行動を行えなくなる") text = "自身は行動を宣言する事が出来ない。";
         if (text.TrimEnd('。') == "その後この効果は解除される") text = "効果適用後この効果は解除される。";
         text = NormalizeCombatEffect(text);
+        text = RegexReplace(text, @"^自身のあらゆる与ダメ[―ー]ジは追加で(\(\[スタック\]\*[0-9.]+\)倍のダメージ)を当たる。?$", "自身のあらゆる与ダメージに追加で$1を与える。");
         text = RegexReplace(text, @"^自身の〈([^〉]+)〉(?:及び|および)〈([^〉]+)〉による達成値は×", "自身の〈$1, $2〉による達成値は×");
         text = RegexReplace(text, @"^再び付与者が《([^》]+)》発動する時", "再び付与者が《$1》を発動する時");
         text = RegexReplace(text, @"^自身の(〈[^〉]+〉)かつ(〈[^〉]+〉)による威力が×", "自身は$1かつ$2による威力は×");
