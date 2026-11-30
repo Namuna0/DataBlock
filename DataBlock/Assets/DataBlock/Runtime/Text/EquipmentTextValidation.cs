@@ -164,8 +164,6 @@ public static partial class EquipmentTextConverter
             if (adjustment.Modifiers.Any(x => x == null))
                 throw new InvalidOperationException("グレード補正にnullがあります：☆" + adjustment.Grade);
             if (adjustment.Replacements == null) throw new InvalidOperationException("グレードの置換値を初期化してください。");
-            if (adjustment.MaxDurabilityDelta == 0 && adjustment.WeaponPowerDelta == 0 && adjustment.Modifiers.Count == 0 && adjustment.Replacements.Count == 0)
-                throw new InvalidOperationException("グレード補正が空です：☆" + adjustment.Grade);
 
             if (equipment.Grade == 0 || (adjustment.MaxDurabilityDelta != 0 && equipment.MaxDurability < 1))
                 throw new InvalidOperationException("グレード補正に必要な基準グレードまたは耐久最大値がありません。");

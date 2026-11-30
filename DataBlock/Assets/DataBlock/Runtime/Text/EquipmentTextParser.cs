@@ -147,7 +147,6 @@ public static partial class EquipmentTextConverter
         EquipmentEffectSection section = EquipmentEffectSection.Equipped;
         bool skillsStarted = false;
         bool gradeAdjustmentsStarted = false;
-        int gradeAdjustmentStartCount = 0;
         while (index <= end)
         {
             string original = lines[index];
@@ -188,7 +187,6 @@ public static partial class EquipmentTextConverter
                 if (gradeAdjustmentsStarted)
                     throw LineError(index, original, "【グレード補正】が重複しています。");
                 gradeAdjustmentsStarted = true;
-                gradeAdjustmentStartCount = equipment.GradeAdjustments.Count;
                 index++;
                 continue;
             }
@@ -248,8 +246,6 @@ public static partial class EquipmentTextConverter
                 throw LineError(index, original, exception.Message, exception);
             }
         }
-        if (gradeAdjustmentsStarted && equipment.GradeAdjustments.Count == gradeAdjustmentStartCount)
-            throw new InvalidOperationException("【グレード補正】に補正行がありません。");
         if (requestedGrade > 0)
         {
             if (requestedGrade == equipment.Grade)

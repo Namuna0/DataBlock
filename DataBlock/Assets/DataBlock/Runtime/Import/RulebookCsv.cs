@@ -102,7 +102,7 @@ public static class RulebookCsv
         if (string.IsNullOrWhiteSpace(source)) return null;
         if (source.IndexOf('\n') < 0 && source.IndexOf('\r') < 0 && source.Contains("【レアリティ】"))
             source = EquipmentTextConverter.PrepareInput(source);
-        var lines = source.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n')
+        var lines = DataBlockText.NormalizeMarkdownLines(source).Split('\n')
             .Select(s => s.Trim()).SkipWhile(s => s.Length == 0 || DataBlockText.OpeningFence(DataBlockText.NormalizeFenceLine(s)).Success)
             .TakeWhile(s => !s.StartsWith("――――――――", StringComparison.Ordinal)).ToArray();
         if (lines.Length == 0) return null;

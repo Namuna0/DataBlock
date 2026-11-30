@@ -764,8 +764,6 @@ internal sealed class EquipmentTextConverterTests
         Assert.Throws<InvalidOperationException>(() =>
             EquipmentGradeResolver.Resolve(hatData, "《見習い魔女の紺色とんがり帽》☆3"));
         Assert.Throws<InvalidOperationException>(() =>
-            EquipmentGradeResolver.Resolve(hatData, "《見習い魔女の紺色とんがり帽》☆6"));
-        Assert.Throws<InvalidOperationException>(() =>
             EquipmentGradeResolver.Resolve(hatData, "《見習い魔女の紺色とんがり帽》☆05"));
         Assert.Throws<InvalidOperationException>(() =>
             EquipmentGradeResolver.Resolve(hatData, "《別名》☆5"));
@@ -794,6 +792,50 @@ internal sealed class EquipmentTextConverterTests
             Is.EqualTo(EffectContentType.MultiplyIncomingDamage));
         Assert.That(EquipmentTextConverter.Build(EquipmentTextConverter.Parse(EquipmentTextConverter.Build(parsed))),
             Is.EqualTo(EquipmentTextConverter.Build(parsed)));
+    }
+
+    [Test]
+    public void PastedShieldMatchesCsvAndUsesOnlyTheSelectedGradeRow()
+    {
+        string plain = Block("ドラゴンスケールシールド");
+        string escaped = plain.Replace("`", "\\`").Replace("\n- ☆", "\n\\- ☆").Replace("\n", "\\\n");
+        var shield = EquipmentTextConverter.Parse(escaped);
+        string expected = EquipmentTextConverter.Normalize(plain);
+        Assert.That(EquipmentTextConverter.Build(shield), Is.EqualTo(expected));
+        var cell = RulebookCsv.Read(new StringReader("\"" + escaped + "\"")).Single();
+        Assert.That(cell.Error, Is.Null);
+        Assert.That(cell.BuildText(), Is.EqualTo(expected));
+        Assert.That(shield.Equipment.Categories, Does.Contain("中級"));
+
+        int[] durability = { 3, 4, 5, 6, 7, 5 };
+        int[] defense = { 11, 12, 13, 14, 15, 13 };
+        for (int grade = 1; grade <= durability.Length; grade++)
+        {
+            string reference = EquipmentGradeResolver.FormatReference(shield, grade);
+            var item = EquipmentGradeResolver.Resolve(shield, reference).Equipment;
+            Assert.That(item.MaxDurability, Is.EqualTo(durability[grade - 1]));
+            Assert.That(StatTotal(item, "防御点"), Is.EqualTo(defense[grade - 1]));
+            var scales = item.EffectGroups.Single(x => x.Name == "竜鱗").Effects.Single();
+            CollectionAssert.AreEqual(new[] { "Self", "魔法", "0.83" }, scales.Parameters);
+        }
+    }
+
+    [TestCase("")]
+    [TestCase("\n【グレード補正】")]
+    [TestCase("\n【グレード補正】\n- ☆2：耐久最大値-1")]
+    [TestCase("\n【グレード補正】\n- ☆4：")]
+    [TestCase("\n【グレード補正】\n- ☆4：補正なし")]
+    public void UnspecifiedAdjustmentKeepsTheBaseValues(string table)
+    {
+        const string source = "《試験盾》\n〈装備アイテム, 盾〉\n【レアリティ】Rare\n【グレード】☆☆☆\n【サイズ】大\n【耐久最大値】5\n【装備効果】防御点+8";
+        string text = source.Replace("《試験盾》", "《試験盾》☆4") + table;
+        var variant = EquipmentTextConverter.Parse(text);
+        Assert.That(variant.Equipment.VariantGrade, Is.EqualTo(4));
+        Assert.That(variant.Equipment.MaxDurability, Is.EqualTo(5));
+        Assert.That(StatTotal(variant.Equipment, "防御点"), Is.EqualTo(8));
+        Assert.That(variant.Equipment.GradeAdjustments, Is.Empty);
+        Assert.That(EquipmentTextConverter.Normalize(EquipmentTextConverter.Build(variant)), Is.EqualTo(EquipmentTextConverter.Build(variant)));
+        Assert.Throws<InvalidOperationException>(() => EquipmentGradeResolver.Resolve(variant, 2));
     }
 
     [Test]

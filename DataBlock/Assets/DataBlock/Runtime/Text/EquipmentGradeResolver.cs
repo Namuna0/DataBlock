@@ -102,11 +102,9 @@ public static class EquipmentGradeResolver
         if (targetGrade < 1 || targetGrade > EquipmentTextConverter.MaximumEquipmentGrade)
             throw new InvalidOperationException("解決するグレードは1～" +
                 EquipmentTextConverter.MaximumEquipmentGrade + "にしてください。");
-        if (targetGrade == equipment.Grade) return;
-        // The standard table lists adjustments for 1, 2, 4 and 5. Its omitted grade 3 has no adjustment.
-        if (targetGrade == 3 && new[] { 1, 2, 4, 5 }.All(g => equipment.GradeAdjustments.Any(x => x.Grade == g))) return;
-        if (!equipment.GradeAdjustments.Any(x => x.Grade == targetGrade))
-            throw new InvalidOperationException("☆" + targetGrade + "のグレード補正がありません：" +
-                equipment.Name);
+        if (equipment.VariantGrade != 0)
+            throw new InvalidOperationException("別のグレードを選ぶ場合は基準装備を指定してください。");
+        if (!string.IsNullOrEmpty(equipment.SpecialGrade))
+            throw new InvalidOperationException("特殊グレードの装備には数値グレードを指定できません。");
     }
 }

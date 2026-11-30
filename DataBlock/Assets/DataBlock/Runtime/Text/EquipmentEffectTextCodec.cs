@@ -38,7 +38,7 @@ public static partial class EquipmentTextConverter
 
     private static void ReadEquipmentGradeAdjustment(EquipmentDefinition equipment, string source)
     {
-        Match match = M(source.Trim(), @"^-\s*☆([1-9][0-9]*)\s*[：:]\s*(.+)$");
+        Match match = M(source.Trim(), @"^\\?-\s*☆([1-9][0-9]*)\s*[：:]\s*(.*)$");
         if (!match.Success)
             throw new InvalidOperationException("グレード補正は「- ☆1：耐久最大値-4, 防御点-2」の形式です。");
 
@@ -46,7 +46,13 @@ public static partial class EquipmentTextConverter
         {
             Grade = Number(match.Groups[1].Value, 1, "補正対象グレード")
         };
-        foreach (string part in Split(match.Groups[2].Value.Replace("、", ","), ","))
+        string body = match.Groups[2].Value;
+        if (body.Length == 0 || M(body, @"^(?:補正|何も|なにも)?(?:なし|無し)。?$").Success)
+        {
+            equipment.GradeAdjustments.Add(adjustment);
+            return;
+        }
+        foreach (string part in Split(body.Replace("、", ","), ","))
         {
             Match replacement = M(part, @"^この装備効果による(追加ダメージ|防御点無視)は([0-9]+)に変化する[。.]?$");
             if (replacement.Success)
@@ -154,7 +160,7 @@ public static partial class EquipmentTextConverter
         foreach (var change in adjustment.Replacements)
             parts.Add("この装備効果による" + (change.Rule == "CategoryIgnoreDefense" ? "防御点無視" : "追加ダメージ") +
                 "は" + change.Amount.ToString(CultureInfo.InvariantCulture) + "に変化する。");
-        if (parts.Count == 0) throw new InvalidOperationException("グレード補正が空です。");
+        if (parts.Count == 0) parts.Add("補正なし");
         return "☆" + adjustment.Grade.ToString(CultureInfo.InvariantCulture) + "：" +
             string.Join(", ", parts);
     }

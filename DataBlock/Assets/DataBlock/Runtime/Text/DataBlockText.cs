@@ -20,8 +20,32 @@ internal static class DataBlockText
     internal static string NormalizeBreaks(string source)
     {
         if (string.IsNullOrWhiteSpace(source)) throw new InvalidOperationException("入力テキストが空です。");
-        string text = source.Replace("\r\n", "\n").Replace("\r", "\n");
+        string text = NormalizeMarkdownLines(source);
         return GetRegex(@"\n?[ \t]*<br\s*/?>[ \t]*\n?", RegexOptions.IgnoreCase).Replace(text, "\n");
+    }
+
+    internal static string NormalizeMarkdownLines(string source)
+    {
+        string text = source.Replace("\r\n", "\n").Replace('\r', '\n');
+        if (!text.Contains("\\`")) return text;
+
+        string[] lines = text.Split('\n');
+        for (int i = 0; i < lines.Length; i++)
+        {
+            string line = lines[i].TrimStart();
+            if (!line.Contains("\\`") || !line.EndsWith("\\", StringComparison.Ordinal)) continue;
+            var opening = OpeningFence(NormalizeFenceLine(line.Substring(0, line.Length - 1)));
+            if (!opening.Success) continue;
+
+            // 貼り付け時に全行へ付いた改行記号だけを外す。本文内のバックスラッシュは保持する。
+            int end = i + 1;
+            while (end < lines.Length && lines[end].EndsWith("\\", StringComparison.Ordinal)) end++;
+            if (end == lines.Length) continue;
+            string closing = NormalizeFenceLine(lines[end]);
+            if (!GetRegex(@"^`{3,}$").IsMatch(closing) || closing.Length < opening.Groups["ticks"].Length) continue;
+            for (; i < end; i++) lines[i] = lines[i].Substring(0, lines[i].Length - 1);
+        }
+        return string.Join("\n", lines);
     }
 
     internal static List<string> SplitPlainByCategory(string text, Func<string, bool> matchesCategory)
