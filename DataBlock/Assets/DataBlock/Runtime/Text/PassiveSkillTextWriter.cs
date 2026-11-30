@@ -7,14 +7,14 @@ public static partial class SkillTextConverter
     private static bool TryPassiveContentText(EffectContent content, out string text)
     {
         text = null;
-        if (content.Type != EffectContentType.GainMappedStateStacks) return false;
-        string[] p = VariableArgs(content.Parameters, 6, "GainMappedStateStacks");
+        if (content.Type != EffectContentType.GainMappedBuffStacks) return false;
+        string[] p = VariableArgs(content.Parameters, 6, "GainMappedBuffStacks");
         if ((p.Length - 4) % 2 != 0) throw new InvalidOperationException("属性対応は属性名と状態名の組にしてください。");
         if (p[0] != "Self" || p[2] != EachAttributePolicy) throw new InvalidOperationException("属性スタック取得はSelf / Eachで指定してください。");
         Number(p[1], 1, "獲得スタック数"); Need(p[3], "属性スタック参照名");
         string[] attributes = p.Skip(4).Where((x, i) => i % 2 == 0).ToArray();
-        string[] states = p.Skip(4).Where((x, i) => i % 2 == 1).ToArray();
-        if (attributes.Distinct(StringComparer.Ordinal).Count() != attributes.Length || states.Distinct(StringComparer.Ordinal).Count() != states.Length)
+        string[] buffs = p.Skip(4).Where((x, i) => i % 2 == 1).ToArray();
+        if (attributes.Distinct(StringComparer.Ordinal).Count() != attributes.Length || buffs.Distinct(StringComparer.Ordinal).Count() != buffs.Length)
             throw new InvalidOperationException("属性対応の属性名または状態名が重複しています。");
         var pairs = new List<string>();
         for (int i = 4; i < p.Length; i += 2) pairs.Add(p[i] + "属性：《" + p[i + 1] + "》");
@@ -42,10 +42,10 @@ public static partial class SkillTextConverter
             text = p[1] + "が" + p[3] + "以下になった時、";
             return true;
         }
-        if (trigger.Timing == TriggerTiming.StateStackChanged && trigger.Conditions.Or.Count == 0 &&
-            trigger.Conditions.And.Count == 1 && trigger.Conditions.And[0].Type == ConditionType.MappedStateStackInterval)
+        if (trigger.Timing == TriggerTiming.BuffStackChanged && trigger.Conditions.Or.Count == 0 &&
+            trigger.Conditions.And.Count == 1 && trigger.Conditions.And[0].Type == ConditionType.MappedBuffStackInterval)
         {
-            string[] p = Args(trigger.Conditions.And[0].Parameters, 4, "MappedStateStackInterval");
+            string[] p = Args(trigger.Conditions.And[0].Parameters, 4, "MappedBuffStackInterval");
             if (p[0] != "Self" || p[3] != OneAttributePolicy) throw new InvalidOperationException("属性スタック参照はSelf / Oneで指定してください。");
             Number(p[2], 1, "回復間隔");
             text = "さらにスタックが" + p[2] + "つ溜まるごとに";

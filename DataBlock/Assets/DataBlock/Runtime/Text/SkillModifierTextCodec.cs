@@ -11,11 +11,11 @@ public static partial class SkillTextConverter
         Match m = M(s, @"^戦闘開始の([0-9]+)ターン目に発動した場合、スキル値は([0-9]+)に上昇する。?$");
         if (m.Success) { AddOverride(skill.Overrides, type, On(Trigger(TriggerTiming.SkillValue, Condition(ConditionType.TurnNumber, m.Groups[1].Value))), Change(EffectContentType.SetSkillValue, m.Groups[2].Value)); return true; }
         m = M(s, @"^このアクティブ効果による《([^》]+)》付与は([0-9]+)ターンに変化する。?$");
-        if (m.Success && IsSpikeStage(type)) { AddOverride(skill.Overrides, type, NoTriggers(), Change(EffectContentType.SetAppliedStateDuration, "Target", m.Groups[1].Value, m.Groups[2].Value)); return true; }
+        if (m.Success && IsSpikeStage(type)) { AddOverride(skill.Overrides, type, NoTriggers(), Change(EffectContentType.SetAppliedBuffDuration, "Target", m.Groups[1].Value, m.Groups[2].Value)); return true; }
         m = M(s, @"^(.+?)効果による自身の被ダメージ軽減が×([0-9.]+)倍に変化する。?$");
-        if (m.Success && IsSpikeStage(type)) { AddOverride(skill.Overrides, type, NoTriggers(), Change(EffectContentType.SetStateDamageMultiplier, m.Groups[1].Value, "Self", m.Groups[2].Value)); return true; }
+        if (m.Success && IsSpikeStage(type)) { AddOverride(skill.Overrides, type, NoTriggers(), Change(EffectContentType.SetBuffDamageMultiplier, m.Groups[1].Value, "Self", m.Groups[2].Value)); return true; }
         m = M(s, @"^このパッシブ効果による([A-Z]+)は\1最大値の([0-9]+)%に変化する。?$");
-        if (m.Success && IsSpikeStage(type)) { AddOverride(skill.Overrides, type, NoTriggers(), Change(EffectContentType.SetOnAppliedStateRecovery, m.Groups[1].Value, m.Groups[2].Value)); return true; }
+        if (m.Success && IsSpikeStage(type)) { AddOverride(skill.Overrides, type, NoTriggers(), Change(EffectContentType.SetOnAppliedBuffRecovery, m.Groups[1].Value, m.Groups[2].Value)); return true; }
         m = M(s, @"^自身の〈([^〉]+)〉がクリティカルした時、(威力|達成値)は×([0-9.]+)倍される。（他効果と重複する）$");
         if (m.Success) { AddOverride(skill.Overrides, type, NoTriggers(), Change(EffectContentType.CriticalCategoryMultiplier, m.Groups[1].Value, m.Groups[2].Value == "威力" ? "Power" : "ActionResult", m.Groups[3].Value, "Stack")); return true; }
         m = M(s, @"^そのクリティカル時の達成値は([0-9.]+)倍される。?$");
@@ -54,21 +54,21 @@ public static partial class SkillTextConverter
             string turn = Args(t[0].Conditions.And[0].Parameters, 1, "TurnNumber")[0]; Number(turn, 1, "ターン"); Require(Matches(t, Trigger(TriggerTiming.SkillValue, Condition(ConditionType.TurnNumber, turn))));
             return "戦闘開始の" + turn + "ターン目に発動した場合、スキル値は" + Args(content.Parameters, 1, "SetSkillValue")[0] + "に上昇する。";
         }
-        if (content.Type != EffectContentType.SetAppliedStateDuration && content.Type != EffectContentType.SetStateDamageMultiplier &&
-            content.Type != EffectContentType.SetOnAppliedStateRecovery && content.Type != EffectContentType.CriticalCategoryMultiplier &&
+        if (content.Type != EffectContentType.SetAppliedBuffDuration && content.Type != EffectContentType.SetBuffDamageMultiplier &&
+            content.Type != EffectContentType.SetOnAppliedBuffRecovery && content.Type != EffectContentType.CriticalCategoryMultiplier &&
             content.Type != EffectContentType.ItemEffectDuration && content.Type != EffectContentType.ItemCapacity &&
             content.Type != EffectContentType.OptionalAreaProgressReduction && content.Type != EffectContentType.MultiplyDeclaredSkillPower) return null;
         Require(t.Count == 0);
         switch (content.Type)
         {
-            case EffectContentType.SetAppliedStateDuration:
-                p = Args(content.Parameters, 3, "SetAppliedStateDuration"); Require(IsSpikeStage(effect.Type) && p[0] == "Target"); Number(p[2], 1, "持続ターン");
+            case EffectContentType.SetAppliedBuffDuration:
+                p = Args(content.Parameters, 3, "SetAppliedBuffDuration"); Require(IsSpikeStage(effect.Type) && p[0] == "Target"); Number(p[2], 1, "持続ターン");
                 return "このアクティブ効果による《" + p[1] + "》付与は" + p[2] + "ターンに変化する。";
-            case EffectContentType.SetStateDamageMultiplier:
-                p = Args(content.Parameters, 3, "SetStateDamageMultiplier"); Require(IsSpikeStage(effect.Type) && p[1] == "Self"); PositiveModifierFactor(p[2]);
+            case EffectContentType.SetBuffDamageMultiplier:
+                p = Args(content.Parameters, 3, "SetBuffDamageMultiplier"); Require(IsSpikeStage(effect.Type) && p[1] == "Self"); PositiveModifierFactor(p[2]);
                 return p[0] + "効果による自身の被ダメージ軽減が×" + p[2] + "倍に変化する。";
-            case EffectContentType.SetOnAppliedStateRecovery:
-                p = Args(content.Parameters, 2, "SetOnAppliedStateRecovery"); Require(IsSpikeStage(effect.Type)); Number(p[1], 1, "回復率");
+            case EffectContentType.SetOnAppliedBuffRecovery:
+                p = Args(content.Parameters, 2, "SetOnAppliedBuffRecovery"); Require(IsSpikeStage(effect.Type)); Number(p[1], 1, "回復率");
                 return "このパッシブ効果による" + p[0] + "は" + p[0] + "最大値の" + p[1] + "%に変化する。";
             case EffectContentType.CriticalCategoryMultiplier:
                 p = Args(content.Parameters, 4, "CriticalCategoryMultiplier"); Require(effect.Type == EffectType.Passive && (p[1] == "Power" || p[1] == "ActionResult") && p[3] == "Stack"); PositiveModifierFactor(p[2]);
@@ -137,15 +137,15 @@ public static partial class SkillTextConverter
                 return "自身を除く味方全員の[" + Args(c[1].Parameters, 1, "ActionStat")[0] + "]による行為判定の達成値が" + Signed(Args(content.Parameters, 1, "AddActionResult")[0]) + "される。";
             }
         }
-        return BasicStateModifierText(effect, content);
+        return BasicBuffModifierText(effect, content);
     }
 
     private static string ActionResultModifierText(EffectDefinition effect, EffectContent content)
     {
         if (content == null || effect == null) return null;
-        if (content.Type == EffectContentType.OptionalSpikeState)
+        if (content.Type == EffectContentType.OptionalSpikeBuff)
         {
-            var p = Args(content.Parameters, 5, "OptionalSpikeState"); Require(IsSpikeStage(effect.Type) && effect.Triggers.Count == 0 && p[0] != p[1]); Number(p[2], 1, "各消費量"); Number(p[4], 1, "戦闘回数");
+            var p = Args(content.Parameters, 5, "OptionalSpikeBuff"); Require(IsSpikeStage(effect.Type) && effect.Triggers.Count == 0 && p[0] != p[1]); Number(p[2], 1, "各消費量"); Number(p[4], 1, "戦闘回数");
             return "戦闘中" + p[4] + "度だけ、" + p[0] + "及び" + p[1] + "を" + p[2] + "消費する事で、自身に《" + p[3] + "》状態を付与しても良い。";
         }
         if (content.Type != EffectContentType.AddActionResult || effect.Type != EffectType.Passive) return null;
@@ -374,7 +374,7 @@ public static partial class SkillTextConverter
         if (m.Success && (spike || type == EffectType.Passive))
         { AddOverride(skill.Overrides, type, NoTriggers(), Change(EffectContentType.SetRollRange, "Action", m.Groups[1].Value == "ファンブル" ? "Fumble" : "Critical", m.Groups[2].Value, m.Groups[3].Value)); return true; }
         m = M(s, @"^(.+?)状態の時、自身はターン開始時に([A-Z]+)を([0-9]+)得る。?$");
-        if (m.Success && spike) { AddOverride(skill.Overrides, type, NoTriggers(), Change(EffectContentType.StateTurnRecovery, m.Groups[1].Value, m.Groups[2].Value, m.Groups[3].Value, "AnyTurn")); return true; }
+        if (m.Success && spike) { AddOverride(skill.Overrides, type, NoTriggers(), Change(EffectContentType.BuffTurnRecovery, m.Groups[1].Value, m.Groups[2].Value, m.Groups[3].Value, "AnyTurn")); return true; }
         m = M(s, @"^被ダメージの軽減量を×([0-9.]+)倍する。?$");
         if (m.Success && type == EffectType.Critical) { AddOverride(skill.Overrides, type, NoTriggers(), Change(EffectContentType.MultiplyDamageReduction, m.Groups[1].Value)); return true; }
         m = M(s, @"^対象からの被ダメージを×([0-9.]+)倍にする。?$");
@@ -415,8 +415,8 @@ public static partial class SkillTextConverter
             bool spike = effect.Type == EffectType.SecondSpike || effect.Type == EffectType.ThirdSpike; Require(spike || effect.Type == EffectType.Passive);
             return (spike ? "このパッシブ効果による" : "") + (p[1] == "Fumble" ? "ファンブル" : "クリティカル") + "のダイスは" + p[2] + "～" + p[3] + (spike ? "に変化する。" : "にする。");
         }
-        if (content.Type == EffectContentType.StateTurnRecovery)
-        { p = Args(content.Parameters, 4, "StateTurnRecovery"); Require(t.Count == 0 && p[3] == "AnyTurn" && (effect.Type == EffectType.SecondSpike || effect.Type == EffectType.ThirdSpike)); Number(p[2], 1, "回復量"); return p[0] + "状態の時、自身はターン開始時に" + p[1] + "を" + p[2] + "得る。"; }
+        if (content.Type == EffectContentType.BuffTurnRecovery)
+        { p = Args(content.Parameters, 4, "BuffTurnRecovery"); Require(t.Count == 0 && p[3] == "AnyTurn" && (effect.Type == EffectType.SecondSpike || effect.Type == EffectType.ThirdSpike)); Number(p[2], 1, "回復量"); return p[0] + "状態の時、自身はターン開始時に" + p[1] + "を" + p[2] + "得る。"; }
         if (content.Type == EffectContentType.MultiplyDamageReduction)
         { p = Args(content.Parameters, 1, "MultiplyDamageReduction"); Require(t.Count == 0 && effect.Type == EffectType.Critical); PositiveModifierFactor(p[0]); return "被ダメージの軽減量を×" + p[0] + "倍する。"; }
         if (content.Type == EffectContentType.MultiplyPowerByTurnActivations)
@@ -454,11 +454,11 @@ public static partial class SkillTextConverter
         return "自身が与える" + p[1] + "ダメージは×" + p[2] + "倍される。";
     }
 
-    private static bool ReadStateReferenceModifier(SkillBody skill, EffectType type, string s)
+    private static bool ReadBuffReferenceModifier(SkillBody skill, EffectType type, string s)
     {
         Match m;
         m = M(s, @"^《([^》]+)》の遅延攻撃の威力は×([0-9.]+)倍される。?$");
-        if (m.Success) { AddOverride(skill.Overrides, type, NoTriggers(), Change(EffectContentType.MultiplyStateAttackPower, m.Groups[1].Value, m.Groups[2].Value)); return true; }
+        if (m.Success) { AddOverride(skill.Overrides, type, NoTriggers(), Change(EffectContentType.MultiplyBuffAttackPower, m.Groups[1].Value, m.Groups[2].Value)); return true; }
         if (s == "属性威力による自身の被ダメージは×[最も高いその属性の不利属性B]倍される。")
         { AddOverride(skill.Overrides, type, NoTriggers(), Change(EffectContentType.AttributeWeaknessDamage, "Self", "HighestDisadvantageAttributeBonus")); return true; }
         if (s.TrimEnd('。') == "この効果はカウンター効果の対象にならない")
@@ -478,27 +478,27 @@ public static partial class SkillTextConverter
         m = M(s, @"^このアクティブ効果による《([^》]+)》スタックの付与は([0-9]+)に変化する。?$");
         if (m.Success && IsSpikeStage(type)) { AddOverride(skill.Overrides, type, NoTriggers(), Change(EffectContentType.SetStackAmount, "Target", m.Groups[1].Value, m.Groups[2].Value)); return true; }
         m = M(s, @"^《([^》]+)》を付与されたキャラクターの代わりに行動を([0-9]+)回までに宣言に変化する。?$");
-        if (m.Success && IsSpikeStage(type)) { AddOverride(skill.Overrides, type, NoTriggers(), Change(EffectContentType.SetStateControlLimit, m.Groups[1].Value, "Turn", m.Groups[2].Value)); return true; }
+        if (m.Success && IsSpikeStage(type)) { AddOverride(skill.Overrides, type, NoTriggers(), Change(EffectContentType.SetBuffControlLimit, m.Groups[1].Value, "Turn", m.Groups[2].Value)); return true; }
         m = M(s, @"^自身が〈([^〉]+)〉を発動する際、自身が《([^》]+)》状態、かつ対象が《([^》]+)》状態、かつ自身と対象が《([^》]+)》状態の時、自身の〈([^〉]+)〉(?:に)?よる威力は×([0-9.]+)倍,\s*消費([A-Z]+)が([0-9]+)以上のスキルの消費([A-Z]+)は(-[0-9]+)される。?$");
         if (m.Success)
         {
             Require(m.Groups[1].Value == m.Groups[5].Value && m.Groups[7].Value == m.Groups[9].Value);
             AddOverride(skill.Overrides, type, NoTriggers(),
-                Change(EffectContentType.ConditionalStatePower, m.Groups[1].Value, m.Groups[2].Value, m.Groups[3].Value, m.Groups[4].Value, m.Groups[6].Value),
-                Change(EffectContentType.ConditionalStateCost, m.Groups[1].Value, m.Groups[2].Value, m.Groups[3].Value, m.Groups[4].Value, m.Groups[7].Value, m.Groups[8].Value, m.Groups[10].Value)); return true;
+                Change(EffectContentType.ConditionalBuffPower, m.Groups[1].Value, m.Groups[2].Value, m.Groups[3].Value, m.Groups[4].Value, m.Groups[6].Value),
+                Change(EffectContentType.ConditionalBuffCost, m.Groups[1].Value, m.Groups[2].Value, m.Groups[3].Value, m.Groups[4].Value, m.Groups[7].Value, m.Groups[8].Value, m.Groups[10].Value)); return true;
         }
         // Canonical output writes each independent modifier with its own selector.
         m = M(s, @"^自身が〈([^〉]+)〉を発動する際、自身が《([^》]+)》状態、かつ対象が《([^》]+)》状態、かつ自身と対象が《([^》]+)》状態の時、威力は×([0-9.]+)倍される。?$");
-        if (m.Success) { AddOverride(skill.Overrides, type, NoTriggers(), Change(EffectContentType.ConditionalStatePower, m.Groups[1].Value, m.Groups[2].Value, m.Groups[3].Value, m.Groups[4].Value, m.Groups[5].Value)); return true; }
+        if (m.Success) { AddOverride(skill.Overrides, type, NoTriggers(), Change(EffectContentType.ConditionalBuffPower, m.Groups[1].Value, m.Groups[2].Value, m.Groups[3].Value, m.Groups[4].Value, m.Groups[5].Value)); return true; }
         m = M(s, @"^自身が〈([^〉]+)〉を発動する際、自身が《([^》]+)》状態、かつ対象が《([^》]+)》状態、かつ自身と対象が《([^》]+)》状態の時、消費([A-Z]+)が([0-9]+)以上のスキルの消費\5は(-[0-9]+)される。?$");
-        if (m.Success) { AddOverride(skill.Overrides, type, NoTriggers(), Change(EffectContentType.ConditionalStateCost, m.Groups[1].Value, m.Groups[2].Value, m.Groups[3].Value, m.Groups[4].Value, m.Groups[5].Value, m.Groups[6].Value, m.Groups[7].Value)); return true; }
+        if (m.Success) { AddOverride(skill.Overrides, type, NoTriggers(), Change(EffectContentType.ConditionalBuffCost, m.Groups[1].Value, m.Groups[2].Value, m.Groups[3].Value, m.Groups[4].Value, m.Groups[5].Value, m.Groups[6].Value, m.Groups[7].Value)); return true; }
         m = M(s, @"^このパッシブ効果による威力上昇は([0-9.]+)倍に変化する。?$");
-        if (m.Success && IsSpikeStage(type) && skill.Overrides.SelectMany(x => x.Contents).Any(x => x.Type == EffectContentType.ConditionalStatePower))
-        { AddOverride(skill.Overrides, type, NoTriggers(), Change(EffectContentType.SetConditionalStatePower, m.Groups[1].Value)); return true; }
+        if (m.Success && IsSpikeStage(type) && skill.Overrides.SelectMany(x => x.Contents).Any(x => x.Type == EffectContentType.ConditionalBuffPower))
+        { AddOverride(skill.Overrides, type, NoTriggers(), Change(EffectContentType.SetConditionalBuffPower, m.Groups[1].Value)); return true; }
         return false;
     }
 
-    private static string StateReferenceModifierText(EffectDefinition effect, EffectContent content)
+    private static string BuffReferenceModifierText(EffectDefinition effect, EffectContent content)
     {
         if (effect == null || content == null) return null;
         var t = effect.Triggers;
@@ -526,26 +526,26 @@ public static partial class SkillTextConverter
         }
         switch (content.Type)
         {
-            case EffectContentType.MultiplyStateAttackPower:
-                p = Args(content.Parameters, 2, "MultiplyStateAttackPower"); Require(effect.Type == EffectType.Critical && t.Count == 0); PositiveModifierFactor(p[1]);
+            case EffectContentType.MultiplyBuffAttackPower:
+                p = Args(content.Parameters, 2, "MultiplyBuffAttackPower"); Require(effect.Type == EffectType.Critical && t.Count == 0); PositiveModifierFactor(p[1]);
                 return "《" + p[0] + "》の遅延攻撃の威力は×" + p[1] + "倍される。";
             case EffectContentType.AttributeWeaknessDamage:
                 p = Args(content.Parameters, 2, "AttributeWeaknessDamage"); Require(effect.Type == EffectType.Passive && t.Count == 0 && p.SequenceEqual(new[] { "Self", "HighestDisadvantageAttributeBonus" }));
                 return "属性威力による自身の被ダメージは×[最も高いその属性の不利属性B]倍される。";
             case EffectContentType.PreventCounterTarget:
                 p = Args(content.Parameters, 1, "PreventCounterTarget"); Require(effect.Type == EffectType.Active && t.Count == 0 && p[0] == "ThisEffect"); return "この効果はカウンター効果の対象にならない。";
-            case EffectContentType.SetStateControlLimit:
-                p = Args(content.Parameters, 3, "SetStateControlLimit"); Require(IsSpikeStage(effect.Type) && t.Count == 0 && p[1] == "Turn"); Number(p[2], 1, "行動回数");
+            case EffectContentType.SetBuffControlLimit:
+                p = Args(content.Parameters, 3, "SetBuffControlLimit"); Require(IsSpikeStage(effect.Type) && t.Count == 0 && p[1] == "Turn"); Number(p[2], 1, "行動回数");
                 return "《" + p[0] + "》を付与されたキャラクターの代わりに行動を" + p[2] + "回までに宣言に変化する。";
-            case EffectContentType.ConditionalStatePower:
-            case EffectContentType.ConditionalStateCost:
-                bool power = content.Type == EffectContentType.ConditionalStatePower;
+            case EffectContentType.ConditionalBuffPower:
+            case EffectContentType.ConditionalBuffCost:
+                bool power = content.Type == EffectContentType.ConditionalBuffPower;
                 p = Args(content.Parameters, power ? 5 : 7, content.Type.ToString()); Require(effect.Type == EffectType.Passive && t.Count == 0);
                 if (power) PositiveModifierFactor(p[4]); else { Number(p[5], 1, "消費下限"); Require(M(p[6], @"^-[0-9]+$").Success); }
                 return "自身が〈" + p[0] + "〉を発動する際、自身が《" + p[1] + "》状態、かつ対象が《" + p[2] + "》状態、かつ自身と対象が《" + p[3] + "》状態の時、" +
                     (power ? "威力は×" + p[4] + "倍される。" : "消費" + p[4] + "が" + p[5] + "以上のスキルの消費" + p[4] + "は" + p[6] + "される。");
-            case EffectContentType.SetConditionalStatePower:
-                p = Args(content.Parameters, 1, "SetConditionalStatePower"); Require(IsSpikeStage(effect.Type) && t.Count == 0); PositiveModifierFactor(p[0]); return "このパッシブ効果による威力上昇は" + p[0] + "倍に変化する。";
+            case EffectContentType.SetConditionalBuffPower:
+                p = Args(content.Parameters, 1, "SetConditionalBuffPower"); Require(IsSpikeStage(effect.Type) && t.Count == 0); PositiveModifierFactor(p[0]); return "このパッシブ効果による威力上昇は" + p[0] + "倍に変化する。";
             default: return null;
         }
     }

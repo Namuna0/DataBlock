@@ -5,7 +5,7 @@ public static partial class SkillTextConverter
         rules.Add(EffectContentType.RepairEquippedCategory, "〈{0}〉の耐久を{1}回復する。", RuleNamePattern, ArithmeticPattern);
         rules.Add(EffectContentType.RestartAreaAfterDefeat, "《{0}》の最後に全滅した階層と進行ロールからやり直すことができる。", RuleNamePattern);
         rules.Add(EffectContentType.IgnoreEnvironmentUntilLeaving, "このエリアを移動するまで、環境効果《{0}》及び《{1}》の効果を無効にする。", RuleNamePattern, RuleNamePattern);
-        rules.Add(EffectContentType.ApplyStateAfterPoolBelow, "このダメージによって対象の{0}が{1}を下回った時、{2}ターンの間対象を《{3}》状態にする。", RuleResourcePattern, RulePositivePattern, RulePositivePattern, RuleNamePattern);
+        rules.Add(EffectContentType.ApplyBuffAfterPoolBelow, "このダメージによって対象の{0}が{1}を下回った時、{2}ターンの間対象を《{3}》状態にする。", RuleResourcePattern, RulePositivePattern, RulePositivePattern, RuleNamePattern);
         rules.Add(EffectContentType.DamagePartyWithTrait, "パーティメンバーの《{0}》は{1}の{2}と{3}ダメージを受ける。", RuleNamePattern, ArithmeticPattern, RuleResourcePattern, RuleResourcePattern);
         rules.Add(EffectContentType.ReturnPartyToLastTown, "パーティーメンバー全員は最後に訪れた町エリアに移動する。");
         rules.Add(EffectContentType.NamedTargetFleeAndGrantItem, "対象が《{0}》の場合、戦闘を離脱して《{1}》×{2}を得る。", RuleNamePattern, RuleNamePattern, RulePositivePattern);
@@ -13,8 +13,8 @@ public static partial class SkillTextConverter
         rules.Add(EffectContentType.DailyUseDepletion, "一日に{0}回以上服用すると{1}最大値が{2}になり、翌日まで《{3}》状態になる。", RulePositivePattern, RuleResourcePattern, @"[0-9]+", RuleNamePattern);
         rules.Add(EffectContentType.PartyPhaseAbilityScale, "敵に〈{0}〉が含まれている場合、味方全員の{1}フェーズと{2}フェーズの[{3}B]及び[{4}B]による達成値は×{5}倍される。", RuleNamePattern, RuleNamePattern, RuleNamePattern, RuleNamePattern, RuleNamePattern, RuleFactorPattern);
         rules.Add(EffectContentType.OnSpellHitDamagePerStack, "対象魔法が命中した時、付与されている《{0}》スタック×{1}の{2}を減少させる。", RuleNamePattern, ArithmeticPattern, RuleResourcePattern);
-        rules.Add(EffectContentType.RemoveOneStateOfCategories, "自身に付与されている〈{0}〉を1つ選択して解除する。", RuleNamePattern);
-        rules.Add(EffectContentType.RemoveNamedStates, "自身に付与されている《{0}》状態を全て解除する。", RuleNamePattern);
+        rules.Add(EffectContentType.RemoveOneBuffOfCategories, "自身に付与されている〈{0}〉を1つ選択して解除する。", RuleNamePattern);
+        rules.Add(EffectContentType.RemoveNamedBuffs, "自身に付与されている《{0}》状態を全て解除する。", RuleNamePattern);
         rules.Add(EffectContentType.DeclarePhaseActions, "自身は〈{0}〉の行動を{1}つ宣言できる。", RuleNamePattern, RulePositivePattern);
         rules.Add(EffectContentType.IgnoreCurrentAreaEnvironment, "自身はこのエリア効果の《{0}》から受ける効果を無効にする。", RuleNamePattern);
         rules.Add(EffectContentType.TravelToSelectedDestination, "自身は対象の〈{0}〉エリアの行先を一つ選択してエリアを移動する。", RuleNamePattern);
@@ -63,9 +63,9 @@ public static partial class SkillTextConverter
         rules.Add(EffectContentType.AllowAbsentShopOwner, "取引は所有者が別エリアにいる、または不在でも成立する。");
     }
 
-    private static void RegisterItemStateRules(RuleSection rules)
+    private static void RegisterItemBuffRules(RuleSection rules)
     {
-        rules.Add(EffectContentType.BecomeStateAtStackCount, "スタックが{0}以上の時《{1}》状態となる。", RulePositivePattern, RuleNamePattern);
+        rules.Add(EffectContentType.BecomeBuffAtStackCount, "スタックが{0}以上の時《{1}》状態となる。", RulePositivePattern, RuleNamePattern);
         rules.Add(EffectContentType.IncomingHealingScale, "自身が受ける{0}回復効果は{1}倍される。", RuleResourcePattern, RuleFactorPattern);
         rules.Add(EffectContentType.CategoryAchievementDelta, "自身が発動する〈{0}〉の達成値は{1}される。", RuleNamePattern, RuleSignedPattern);
         rules.Add(EffectContentType.AbilityReductionPerStack, "自身の[{0}B]はスタック×{1}減少する。", RuleNamePattern, RuleFactorPattern);
@@ -75,7 +75,7 @@ public static partial class SkillTextConverter
         rules.Add(EffectContentType.AllElementBonusScale, "自身の属性値Bは×{0}倍される。", RuleFactorPattern);
         rules.Add(EffectContentType.ApplierControlsActions, "自身のターン、行動と選択対象は付与者によって選択される。");
         rules.Add(EffectContentType.OnCategoryDepletionRecover, "〈{0}〉によって自身の{1}が0になる時、《{2}》状態を解除して{3}が全回復する。", RuleNamePattern, RuleResourcePattern, RuleNamePattern, RuleResourcePattern);
-        rules.Add(EffectContentType.RemoveNamedStateOnTurnStart, "ターン開始時、自身の《{0}》状態を解除する。", RuleNamePattern);
+        rules.Add(EffectContentType.RemoveNamedBuffOnTurnStart, "ターン開始時、自身の《{0}》状態を解除する。", RuleNamePattern);
         rules.Add(EffectContentType.ResourcePairMaximumScale, "自身の{0}及び{1}最大値は×{2}倍される。", RuleResourcePattern, RuleResourcePattern, RuleFactorPattern);
         rules.Add(EffectContentType.SkillCategoryDamageFactor, "自身の〈{0}〉スキルによるダメージは×{1}倍される。", RuleNamePattern, RuleFactorPattern);
     }

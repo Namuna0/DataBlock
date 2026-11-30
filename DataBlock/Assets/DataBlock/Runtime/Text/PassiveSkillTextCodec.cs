@@ -106,22 +106,22 @@ public static partial class SkillTextConverter
                 Triggers = CategoryActivationTriggers(m.Groups[1].Value),
                 Contents = new List<EffectContent>
                 {
-                    Content(EffectContentType.GainMappedStateStacks, "Self", m.Groups[2].Value, Unspecified, "")
+                    Content(EffectContentType.GainMappedBuffStacks, "Self", m.Groups[2].Value, Unspecified, "")
                 }
             });
             return true;
         }
 
         List<string> mappings;
-        if (TryReadAttributeStateMappings(body, out mappings))
+        if (TryReadAttributeBuffMappings(body, out mappings))
         {
             EffectContent gain = LastMappedStackGain(skill);
             var attributes = new HashSet<string>(gain.Parameters.Skip(4).Where((x, i) => i % 2 == 0), StringComparer.Ordinal);
-            var states = new HashSet<string>(gain.Parameters.Skip(4).Where((x, i) => i % 2 == 1), StringComparer.Ordinal);
+            var buffs = new HashSet<string>(gain.Parameters.Skip(4).Where((x, i) => i % 2 == 1), StringComparer.Ordinal);
             for (int i = 0; i < mappings.Count; i += 2)
             {
                 if (!attributes.Add(mappings[i])) throw new InvalidOperationException("属性対応が重複しています：" + mappings[i]);
-                if (!states.Add(mappings[i + 1])) throw new InvalidOperationException("対応状態が重複しています：" + mappings[i + 1]);
+                if (!buffs.Add(mappings[i + 1])) throw new InvalidOperationException("対応状態が重複しています：" + mappings[i + 1]);
                 gain.Parameters.Add(mappings[i]);
                 gain.Parameters.Add(mappings[i + 1]);
             }
@@ -142,7 +142,7 @@ public static partial class SkillTextConverter
             Number(m.Groups[5].Value, 1, "軽減量");
             EffectDefinition gainEffect = NextMappedStackGainEffect(skill, m.Groups[2].Value);
             string category = m.Groups[2].Value;
-            EffectContent gain = gainEffect.Contents.Single(x => x.Type == EffectContentType.GainMappedStateStacks);
+            EffectContent gain = gainEffect.Contents.Single(x => x.Type == EffectContentType.GainMappedBuffStacks);
             gain.Parameters[3] = m.Groups[1].Value;
             AddOverride(skill.Overrides, type, CategoryResourceCostTriggers(category),
                 Change(EffectContentType.ReduceResourceCostPerMappedStacks,
@@ -160,8 +160,8 @@ public static partial class SkillTextConverter
             skill.Effects.Add(new EffectDefinition
             {
                 Type = type,
-                Triggers = On(Trigger(TriggerTiming.StateStackChanged,
-                    Condition(ConditionType.MappedStateStackInterval, "Self", cost[2], m.Groups[1].Value, Unspecified))),
+                Triggers = On(Trigger(TriggerTiming.BuffStackChanged,
+                    Condition(ConditionType.MappedBuffStackInterval, "Self", cost[2], m.Groups[1].Value, Unspecified))),
                 Contents = new List<EffectContent> { Content(EffectContentType.RestoreResource, "Self", m.Groups[2].Value, m.Groups[3].Value) }
             });
             return true;
@@ -190,7 +190,7 @@ public static partial class SkillTextConverter
                 Type = type,
                 Triggers = On(Trigger(TriggerTiming.ResourceChanged,
                     Condition(ConditionType.ResourceValue, "Self", m.Groups[1].Value, "AtMost", m.Groups[2].Value))),
-                Contents = new List<EffectContent> { Content(EffectContentType.ApplyState, "Self", m.Groups[3].Value) }
+                Contents = new List<EffectContent> { Content(EffectContentType.ApplyBuff, "Self", m.Groups[3].Value) }
             });
             return true;
         }
@@ -220,7 +220,7 @@ public static partial class SkillTextConverter
         return false;
     }
 
-    private static bool TryReadAttributeStateMappings(string text, out List<string> mappings)
+    private static bool TryReadAttributeBuffMappings(string text, out List<string> mappings)
     {
         mappings = new List<string>();
         if (!M(text, @"^(?:[^,、\s]+属性：《[^》]+》)(?:\s*[,、]\s*[^,、\s]+属性：《[^》]+》)*。?$").Success) return false;
@@ -235,29 +235,29 @@ public static partial class SkillTextConverter
     private static EffectDefinition LastMappedStackGainEffect(SkillBody skill)
     {
         EffectDefinition result = skill.Effects.LastOrDefault(x => x.Type == EffectType.Passive &&
-            x.Contents.Any(c => c.Type == EffectContentType.GainMappedStateStacks));
+            x.Contents.Any(c => c.Type == EffectContentType.GainMappedBuffStacks));
         if (result == null) throw new InvalidOperationException("属性対応の前に属性スタック取得効果を指定してください。");
         return result;
     }
 
     private static EffectContent LastMappedStackGain(SkillBody skill)
     {
-        return LastMappedStackGainEffect(skill).Contents.Last(x => x.Type == EffectContentType.GainMappedStateStacks);
+        return LastMappedStackGainEffect(skill).Contents.Last(x => x.Type == EffectContentType.GainMappedBuffStacks);
     }
 
     private static EffectDefinition NextMappedStackGainEffect(SkillBody skill, string category)
     {
         foreach (EffectDefinition effect in skill.Effects.Where(x => x.Type == EffectType.Passive &&
-                     x.Contents.Count(c => c.Type == EffectContentType.GainMappedStateStacks) == 1))
+                     x.Contents.Count(c => c.Type == EffectContentType.GainMappedBuffStacks) == 1))
         {
             string triggerCategory;
-            EffectContent gain = effect.Contents.Single(x => x.Type == EffectContentType.GainMappedStateStacks);
+            EffectContent gain = effect.Contents.Single(x => x.Type == EffectContentType.GainMappedBuffStacks);
             if (gain.Parameters == null || gain.Parameters.Count < 6 || (gain.Parameters.Count - 4) % 2 != 0)
-                throw new InvalidOperationException("GainMappedStateStacksの属性対応が不正です。");
-            Need(gain.Parameters[0], "GainMappedStateStacks");
-            Need(gain.Parameters[1], "GainMappedStateStacks");
-            Need(gain.Parameters[2], "GainMappedStateStacks");
-            for (int i = 4; i < gain.Parameters.Count; i++) Need(gain.Parameters[i], "GainMappedStateStacks");
+                throw new InvalidOperationException("GainMappedBuffStacksの属性対応が不正です。");
+            Need(gain.Parameters[0], "GainMappedBuffStacks");
+            Need(gain.Parameters[1], "GainMappedBuffStacks");
+            Need(gain.Parameters[2], "GainMappedBuffStacks");
+            for (int i = 4; i < gain.Parameters.Count; i++) Need(gain.Parameters[i], "GainMappedBuffStacks");
             if (string.IsNullOrEmpty(gain.Parameters[3]) &&
                 TryGetCategoryTrigger(effect.Triggers, TriggerTiming.ActionActivated, out triggerCategory) &&
                 triggerCategory == category) return effect;
@@ -320,9 +320,9 @@ public static partial class SkillTextConverter
         if (effect == null || effect.Type != EffectType.Passive || effect.Triggers == null || effect.Triggers.Count != 1 ||
             effect.Contents == null || effect.Contents.Count != 1 || effect.Contents[0].Type != EffectContentType.RestoreResource) return false;
         TriggerDefinition trigger = effect.Triggers[0];
-        if (!ValidTrigger(trigger) || trigger.Timing != TriggerTiming.StateStackChanged || trigger.Conditions.Or.Count != 0 ||
-            trigger.Conditions.And.Count != 1 || trigger.Conditions.And[0].Type != ConditionType.MappedStateStackInterval) return false;
-        string[] p = Args(trigger.Conditions.And[0].Parameters, 4, "MappedStateStackInterval");
+        if (!ValidTrigger(trigger) || trigger.Timing != TriggerTiming.BuffStackChanged || trigger.Conditions.Or.Count != 0 ||
+            trigger.Conditions.And.Count != 1 || trigger.Conditions.And[0].Type != ConditionType.MappedBuffStackInterval) return false;
+        string[] p = Args(trigger.Conditions.And[0].Parameters, 4, "MappedBuffStackInterval");
         return rule == null || p[1] == rule;
     }
 }

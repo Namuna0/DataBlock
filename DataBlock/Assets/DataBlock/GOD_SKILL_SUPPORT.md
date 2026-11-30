@@ -63,8 +63,8 @@ Parametersの順番は以下のとおり。
 | 103 DeferMissingResourceCost | リソース名。このスキルのActiveに限り、可能な分を現在支払い、残りを次の自身のターン開始時に消費 |
 | 104 RemoveAllStacks | 自身のスタック名。このスキルの攻撃後に全除去 |
 | 105 TimedTargetStacks | スタック名、付与数、持続ターン数。対象への期限付き付与 |
-| 106 UseStateBoundCharacter | 状態名。プレイヤー在席・状態効果を無視して使用・状態解除不可 |
-| 107 SetTargetResourceAndStates | リソース名、設定値、付与状態A、付与状態B |
+| 106 UseBuffBoundCharacter | 状態名。プレイヤー在席・状態効果を無視して使用・状態解除不可 |
+| 107 SetTargetResourceAndBuffs | リソース名、設定値、付与状態A、付与状態B |
 | 108 SucceedFailedActivationRoll | パラメーターなし。反応元の通常失敗を成功に変更 |
 | 109 UnmodifiableMaximumResourceDamage | リソース名、最大値に対する割合%。対象への、指定要因で増減されないダメージ |
 
@@ -75,10 +75,10 @@ Parametersの順番は以下のとおり。
 | 648 EquippedSkillLimit | 装備スキル数の上限式 |
 | 649 ThisSkillStackCost | 自身のスタック名、軽減リソース名、1スタック当たりの軽減値、最低消費 |
 | 650 ThisSkillStackPower | 自身のスタック名、必要スタック数、威力倍率 |
-| 651 OptionalSpikeState | 消費リソースA、消費リソースB、それぞれの消費量、付与する自身の状態名、戦闘中の使用上限 |
+| 651 OptionalSpikeBuff | 消費リソースA、消費リソースB、それぞれの消費量、付与する自身の状態名、戦闘中の使用上限 |
 | 652 AllBonusStatsMultiplier | 全能力値Bの倍率。状態の効果として使用 |
 
-`SkillModels.cs`、`StateModels.cs` のフィールド追加は不要。
+`SkillModels.cs`、`BuffModels.cs` のフィールド追加は不要。
 
 ## 変換処理
 

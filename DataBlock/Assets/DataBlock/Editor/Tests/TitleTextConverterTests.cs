@@ -35,15 +35,15 @@ internal sealed class TitleTextConverterTests
         Assert.That(skill.Skill.Name, Is.EqualTo(data.Definition.Skill.Name));
         Assert.That(skill.Skill.Costs.Single().Kind, Is.EqualTo(CostKind.NamedStack));
         Assert.That(skill.Skill.Costs.Single().Amount, Is.EqualTo(3));
-        Assert.That(skill.States.Single().Name, Is.EqualTo("潮の癒し"));
+        Assert.That(skill.Buffs.Single().Name, Is.EqualTo("潮の癒し"));
         Assert.That(data.Definition.Skill.Flavor, Is.EqualTo("一段落。\n\n二段落。"));
         string rebuilt = TitleTextConverter.Build(data);
         Assert.That(TitleTextConverter.Normalize(rebuilt), Is.EqualTo(rebuilt));
-        data.Definition.States.Add(skill.States.Single());
+        data.Definition.Buffs.Add(skill.Buffs.Single());
         data.Definition.Summons.Add(new SummonedEntityDefinition { Name = "水鳥" });
         var export = new DataBlockJsonExport();
         var main = export.Main(data);
-        Assert.That(main.ToJsonString(), Does.Not.Contain("\"States\"").And.Not.Contain("\"Summons\""));
+        Assert.That(main.ToJsonString(), Does.Not.Contain("\"Buffs\"").And.Not.Contain("\"Summons\""));
         Assert.That(export.Buff.ToArray().Count, Is.EqualTo(1));
         Assert.That((string)export.Summons.ToArray()[0]["Name"], Is.EqualTo("水鳥"));
     }

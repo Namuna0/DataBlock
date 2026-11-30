@@ -42,7 +42,7 @@
 - 《跳躍回避》の「自身が攻撃を受けた時、その対象へ発動」は、既存ReactionTargetの`攻撃, Self, Source`で表現する。
 - 《羊の巻き毛》の「1日1度のみ」は既存ActivationLimitの`Day, 1`。ランクの`☆×(2d3-1)`は星ランクを表す式として保持し、変換時には抽選しない。
 - 《ライオンダイブ》の「240のスキル値で武器攻撃」は既存WeaponAttack。1ターン目の288は既存SetSkillValue＋SkillValue／TurnNumberで保持する。基本240・初回288・スパイク293／298を原文どおり別々に記録し、倍率や別のスパイク値は推定しない。
-- 《獣の咆哮》の「1ターンの間、対象は」は既存ApplyStateの語順違い。「達成値を-10減少」は符号付き加減量-10として既存AddEvasionResultで保持する。
+- 《獣の咆哮》の「1ターンの間、対象は」は既存ApplyBuffの語順違い。「達成値を-10減少」は符号付き加減量-10として既存AddEvasionResultで保持する。
 - 《水牛角撃》の「被ダメージは×0.75倍されます」は既存MultiplyDamageTaken。サードの0.7は被ダメージの倍率を0.75から0.7へ置換する意味であり、0.75×0.7ではない。
 - 《捕食者の愉悦》は状態の付与を引き起こした時に発動する。既に戦闘不能の相手を攻撃するだけでは発動しない。回復率15／18／22%はそれぞれ自身の最大HP基準。
 - 《ラッキーヒット》の「他効果と重複」は乗算の併用を許す意味としてStackを保持する。達成値補正も同じ攻撃Criticalを条件とする。
@@ -61,7 +61,7 @@
 
 | ConditionType | Parameters |
 |---|---|
-| WithoutOwnState = 55 | 状態名 |
+| WithoutOwnBuff = 55 | 状態名 |
 | IncapacitatedCheckReaction = 56 | 状態名, Battle, 1, AnyCharacterAction, 回数リセットの受信カテゴリー |
 | AtRaceSelection = 57 | なし |
 | LethalIncomingAction = 58 | リソース, AtMost, 閾値, 行動カテゴリー |
@@ -74,18 +74,18 @@
 | EffectContentType | Parameters |
 |---|---|
 | EnvironmentImmunity = 63 | Self, 環境名... |
-| RestoreOnAppliedState = 64 | Self, 行動カテゴリー, Target, 付与状態, リソース, MaximumPercent, 回復率 |
+| RestoreOnAppliedBuff = 64 | Self, 行動カテゴリー, Target, 付与状態, リソース, MaximumPercent, 回復率 |
 | ChooseCheckOutcome = 65 | Target, Critical, Fumble, Optional |
 | GrantItem = 66 | Self, アイテム名, 個数, 星ランク式 |
-| RemoveStatesByOrigin = 67 | Self, Roll, ロール名 |
+| RemoveBuffsByOrigin = 67 | Self, Roll, ロール名 |
 | DeclareSelectedSkill = 68 | Self, Target, ACT, 0, Optional, 威力倍率 |
 | SwapWeapon = 69 | Self, SelectedWeapon, Battle, AllowUnarmed |
 
 | EffectContentType | Parameters |
 |---|---|
-| SetAppliedStateDuration = 623 | Target, 状態名, 置換ターン数 |
-| SetStateDamageMultiplier = 624 | ローカル状態名, Self, 置換被ダメージ倍率 |
-| SetOnAppliedStateRecovery = 625 | リソース, 置換回復率（最大値の%） |
+| SetAppliedBuffDuration = 623 | Target, 状態名, 置換ターン数 |
+| SetBuffDamageMultiplier = 624 | ローカル状態名, Self, 置換被ダメージ倍率 |
+| SetOnAppliedBuffRecovery = 625 | リソース, 置換回復率（最大値の%） |
 | CriticalCategoryMultiplier = 626 | 行動カテゴリー, PowerまたはActionResult, 倍率, Stack |
 | ItemEffectDuration = 627 | Self, AllTargets, 追加ターン数 |
 | ItemCapacity = 628 | サイズ, 所持上限 |

@@ -15,8 +15,8 @@ public static partial class SkillTextConverter
             case EffectContentType.EnvironmentImmunity:
                 p = VariableArgs(content.Parameters, 2, "EnvironmentImmunity"); Require(p[0] == "Self");
                 return "環境" + string.Join("および", p.Skip(1).Select(x => "《" + x + "》")) + "による環境効果を受けない。";
-            case EffectContentType.RestoreOnAppliedState:
-                p = Args(content.Parameters, 7, "RestoreOnAppliedState"); Require(p[0] == "Self" && p[2] == "Target" && p[5] == "MaximumPercent"); Number(p[6], 1, "回復率");
+            case EffectContentType.RestoreOnAppliedBuff:
+                p = Args(content.Parameters, 7, "RestoreOnAppliedBuff"); Require(p[0] == "Self" && p[2] == "Target" && p[5] == "MaximumPercent"); Number(p[6], 1, "回復率");
                 return "自身の〈" + p[1] + "〉によって相手を《" + p[3] + "》状態にした時、" + p[4] + "を" + p[4] + "最大値の" + p[6] + "%回復する。";
             case EffectContentType.ChooseCheckOutcome:
                 Require(Args(content.Parameters, 4, "ChooseCheckOutcome").SequenceEqual(new[] { "Target", "Critical", "Fumble", "Optional" }));
@@ -25,8 +25,8 @@ public static partial class SkillTextConverter
                 p = Args(content.Parameters, 4, "GrantItem"); Require(p[0] == "Self"); Number(p[2], 1, "個数");
                 if (p[3] == "Unspecified") return "《" + p[1] + "》×" + p[2] + "を獲得。";
                 return "《" + p[1] + "》×" + p[2] + "を獲得。\nランクは☆×" + p[3] + "となる。";
-            case EffectContentType.RemoveStatesByOrigin:
-                p = Args(content.Parameters, 3, "RemoveStatesByOrigin"); Require(p[0] == "Self" && p[1] == "Roll"); return p[2] + "ロールによる状態を解除する。";
+            case EffectContentType.RemoveBuffsByOrigin:
+                p = Args(content.Parameters, 3, "RemoveBuffsByOrigin"); Require(p[0] == "Self" && p[1] == "Roll"); return p[2] + "ロールによる状態を解除する。";
             case EffectContentType.DeclareSelectedSkill:
                 p = Args(content.Parameters, 6, "DeclareSelectedSkill"); Require(p.Take(5).SequenceEqual(new[] { "Self", "Target", "ACT", "0", "Optional" })); PositiveModifierFactor(p[5]);
                 return "対象へ選択したスキルをACT消費無しで宣言してもよい。\nそのスキルで与える威力は×" + p[5] + "倍される。";
@@ -110,9 +110,9 @@ public static partial class SkillTextConverter
             case EffectContentType.SkipRoll:
                 p = Args(content.Parameters, 4, "SkipRoll"); Require(p[0] == "Self" && p[2] == "Optional" && p[3] == "ThisResolution");
                 return "この時、" + p[1] + "ロールは行わなくてもよい。";
-            case EffectContentType.RemoveState:
+            case EffectContentType.RemoveBuff:
                 if (content.Parameters == null || content.Parameters.Count < 4 || content.Parameters[1] != "Categories") return null;
-                p = VariableArgs(content.Parameters, 4, "RemoveState/Categories"); Require(p[0] == "Self" && p[2] == "All");
+                p = VariableArgs(content.Parameters, 4, "RemoveBuff/Categories"); Require(p[0] == "Self" && p[2] == "All");
                 return "自身に付与されている〈" + string.Join(", ", p.Skip(3)) + "〉状態を全て解除する。";
             case EffectContentType.LimitAcquisition:
                 p = Args(content.Parameters, 4, "LimitAcquisition"); Require(p[0] == "Self" && p[1] == "RaceSelection");
@@ -136,8 +136,8 @@ public static partial class SkillTextConverter
                 Require(Args(content.Parameters, 3, "EquipSlotSubstitution").SequenceEqual(new[] { "Weapon", "BothHands", "OneHand" })); return "装備部位が両手である武器を片手で装備する事が出来る。";
             case EffectContentType.TransformAtStacks:
                 p = Args(content.Parameters, 7, "TransformAtStacks"); Require(p[0] == "Self" && p[2] == "Equals" && p[4] == "HP" && p[5] == "MP"); Number(p[3], 1, "必要スタック"); return "スタックが" + p[3] + "になった時、HPとMPが全回復して《" + p[6] + "》状態になる。";
-            case EffectContentType.CyclingStateStacks:
-                p = Args(content.Parameters, 9, "CyclingStateStacks"); Require(p[0] == "Self"); Number(p[4], 1, "スタック獲得数"); Number(p[5], 1, "閾値"); Number(p[7], 1, "回復量"); Number(p[8], 0, "リセット値");
+            case EffectContentType.CyclingBuffStacks:
+                p = Args(content.Parameters, 9, "CyclingBuffStacks"); Require(p[0] == "Self"); Number(p[4], 1, "スタック獲得数"); Number(p[5], 1, "閾値"); Number(p[7], 1, "回復量"); Number(p[8], 0, "リセット値");
                 return "〈" + p[1] + "〉を発動するたびに《" + p[2] + "》〈" + p[3] + "〉状態を" + p[4] + "スタック得る。\n" + p[5] + "スタック得た時、" + p[6] + "は+" + p[7] + "回復して、スタックは" + p[8] + "になる。";
             case EffectContentType.DrainResource:
                 p = Args(content.Parameters, 6, "DrainResource"); Require(p[0] == "AllEnemies" && p[1] == "MP" && p[3] == "Self" && p[4] == "ActualTotal" && p[5] == "AllowOverflow");
@@ -152,9 +152,9 @@ public static partial class SkillTextConverter
                 p = Args(content.Parameters, 2, "GrantRaceTrait"); Require(p[1] == "1"); return "〈" + p[0] + "〉の種族特性を一つ選んで追加で習得する。";
             case EffectContentType.OptionalInvalidateAction:
                 p = Args(content.Parameters, 4, "OptionalInvalidateAction"); Require(p[0] == "Self" && p[2] == "AtMost"); Number(p[3], 0, "達成値"); return "自身を対象にした達成値" + p[3] + "以下の〈" + p[1] + "〉を無効にしても良い。";
-            case EffectContentType.RemoveState:
+            case EffectContentType.RemoveBuff:
                 if (content.Parameters.Count == 2 && content.Parameters[0] == "Target") return "対象の《" + content.Parameters[1] + "》状態を解除する。"; return null;
-            case EffectContentType.ApplyState:
+            case EffectContentType.ApplyBuff:
                 if (content.Parameters.Count == 3 && content.Parameters[0] == "SameMeleeExceptSelf") return "自身を除く、自身と同じ接近グループのキャラクター全てに" + content.Parameters[2] + "ターンの間《" + content.Parameters[1] + "》状態を付与する。"; return null;
             case EffectContentType.InvalidateTriggeredEffect:
                 if (content.Parameters.SequenceEqual(new[] { "Target", "Counter" })) return "対象のカウンター効果を無効にする。"; return null;
@@ -181,7 +181,7 @@ public static partial class SkillTextConverter
         string[] p;
         switch (content.Type)
         {
-            case EffectContentType.RemoveState:
+            case EffectContentType.RemoveBuff:
                 if (content.Parameters.Count != 2 || content.Parameters[0] != "Self") return null;
                 return "自身の《" + content.Parameters[1] + "》状態を解除する。";
             case EffectContentType.LeaveBattle:
@@ -199,8 +199,8 @@ public static partial class SkillTextConverter
                 return "自身の" + p[1] + "の消費は全て" + p[2] + "の消費に置き換えられる。";
             case EffectContentType.AddQuestReward:
                 p = Args(content.Parameters, 3, "AddQuestReward"); Require(p[0] == "Self"); Number(p[2], 1, "報酬加算"); return "クエストによって獲得する" + p[1] + "が+" + p[2] + "される。";
-            case EffectContentType.ApplySelectedSkillState:
-                p = Args(content.Parameters, 3, "ApplySelectedSkillState"); Require(p[0] == "SelectedSkill"); Number(p[2], 1, "持続ターン"); return "対象スキルを" + p[2] + "ターンの間《" + p[1] + "》状態にする。";
+            case EffectContentType.ApplySelectedSkillBuff:
+                p = Args(content.Parameters, 3, "ApplySelectedSkillBuff"); Require(p[0] == "SelectedSkill"); Number(p[2], 1, "持続ターン"); return "対象スキルを" + p[2] + "ターンの間《" + p[1] + "》状態にする。";
             case EffectContentType.ResourceDamage:
                 p = Args(content.Parameters, 3, "ResourceDamage");
                 if (p[0] == "Self") return "自身は" + p[2] + "の" + p[1] + "ダメージを受ける。";
@@ -209,8 +209,8 @@ public static partial class SkillTextConverter
             case EffectContentType.RestoreFromResourceDamage:
                 p = Args(content.Parameters, 5, "RestoreFromResourceDamage"); Require(p[0] == "Self" && p[4] == "ThisResolution"); PositiveModifierFactor(p[3]);
                 return "与えた" + p[1] + "ダメージの" + p[3] + "倍の値の" + p[2] + "を回復する。";
-            case EffectContentType.TurnStartStateStacks:
-                p = Args(content.Parameters, 5, "TurnStartStateStacks"); Require(p[0] == "Self" && p[4] == "AllCharacters"); Number(p[3], 1, "スタック数");
+            case EffectContentType.TurnStartBuffStacks:
+                p = Args(content.Parameters, 5, "TurnStartBuffStacks"); Require(p[0] == "Self" && p[4] == "AllCharacters"); Number(p[3], 1, "スタック数");
                 return "《" + p[1] + "》状態のキャラクター全てに自身のターン開始時《" + p[2] + "》スタックを" + p[3] + "付与する。";
             default: return null;
         }

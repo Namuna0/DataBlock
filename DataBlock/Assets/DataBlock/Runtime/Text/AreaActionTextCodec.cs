@@ -17,11 +17,11 @@ internal static partial class AreaActionTextCodec
     private static Match Match(string source, string pattern) => DataBlockText.GetRegex(pattern).Match(source);
     private static int Number(string value) => int.Parse(value, CultureInfo.InvariantCulture);
 
-    internal static AreaActionDefinition Parse(string name, IEnumerable<string> lines, List<StateDefinition> states = null)
+    internal static AreaActionDefinition Parse(string name, IEnumerable<string> lines, List<BuffDefinition> buffs = null)
     {
         var section = new AreaActionDefinition { Name = name ?? "" };
         string currentField = "";
-        StateDefinition currentState = null;
+        BuffDefinition currentBuff = null;
         bool flavor = false;
         bool stackTable = false;
         foreach (string source in lines)
@@ -38,26 +38,26 @@ internal static partial class AreaActionTextCodec
             string field = "";
             if (header.Success)
             {
-                currentState = null;
+                currentBuff = null;
                 currentField = field = header.Groups[1].Value.Trim();
                 line = header.Groups[2].Value.Trim();
             }
-            if (states != null && line.Contains("効果") && SkillTextConverter.TryStateHeader(line, out var state, out string body))
+            if (buffs != null && line.Contains("効果") && SkillTextConverter.TryBuffHeader(line, out var buff, out string body))
             {
-                currentState = state;
+                currentBuff = buff;
                 stackTable = body == SkillTextConverter.StackTableHeader;
-                if (!stackTable && body.Length > 0 && !SkillTextConverter.ReadStateText(state, body))
+                if (!stackTable && body.Length > 0 && !SkillTextConverter.ReadBuffText(buff, body))
                     throw new InvalidOperationException("未対応の状態効果です：" + body);
-                states.Add(state);
-                section.Entries.Add(new AreaActionEntry { Type = AreaActionEntryType.State, Field = field, Subject = state.Name });
+                buffs.Add(buff);
+                section.Entries.Add(new AreaActionEntry { Type = AreaActionEntryType.Buff, Field = field, Subject = buff.Name });
                 continue;
             }
-            if (currentState != null)
+            if (currentBuff != null)
             {
                 string statement = stackTable ? SkillTextConverter.ReadStackTier(line) ?? line : line;
-                if (SkillTextConverter.ReadStateText(currentState, statement)) continue;
+                if (SkillTextConverter.ReadBuffText(currentBuff, statement)) continue;
             }
-            currentState = null;
+            currentBuff = null;
             if (field.Length == 0 && section.Name.StartsWith("行き先", StringComparison.Ordinal))
             {
                 // Only a list made solely from area names admits a missing outer bracket.
@@ -255,7 +255,7 @@ internal static partial class AreaActionTextCodec
             : new EnemyDropDefinition { ResultName = text };
     }
 
-    internal static IEnumerable<string> Build(AreaActionDefinition section, IReadOnlyList<StateDefinition> states = null)
+    internal static IEnumerable<string> Build(AreaActionDefinition section, IReadOnlyList<BuffDefinition> buffs = null)
     {
         foreach (var e in section.Entries)
         {
@@ -315,11 +315,11 @@ internal static partial class AreaActionTextCodec
                 case AreaActionEntryType.AreaRule:
                     body = subject + RuleText(e.Rule, e.Parameters);
                     break;
-                case AreaActionEntryType.State:
-                    var state = states?.FirstOrDefault(s => s.Name == e.Subject)
+                case AreaActionEntryType.Buff:
+                    var buff = buffs?.FirstOrDefault(s => s.Name == e.Subject)
                         ?? throw new InvalidOperationException("状態定義が見つかりません：" + e.Subject);
-                    yield return header + e.Subject + "効果" + (state.Categories.Count == 0 ? "" : "〈" + string.Join(", ", state.Categories) + "〉") + "：";
-                    foreach (string line in SkillTextConverter.StateTexts(state)) yield return line;
+                    yield return header + e.Subject + "効果" + (buff.Categories.Count == 0 ? "" : "〈" + string.Join(", ", buff.Categories) + "〉") + "：";
+                    foreach (string line in SkillTextConverter.BuffTexts(buff)) yield return line;
                     continue;
                 case AreaActionEntryType.Description:
                     body = subject + e.Note;

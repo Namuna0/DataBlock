@@ -68,17 +68,17 @@ public enum EnemyActionTargetSelector
 public enum EnemyActionConditionType
 {
     /// <summary>自身が指定状態であるか判定する。Negatedは状態を持たない場合。</summary>
-    OwnState = 0,
+    OwnBuff = 0,
     /// <summary>同じ接近グループに選択可能な敵がいない場合。</summary>
     NoSelectableEnemyInMeleeGroup = 1,
     /// <summary>自身への指定カテゴリーの行為を受けた場合。</summary>
     IncomingAction = 2,
     /// <summary>指定状態の敵がいない場合。</summary>
-    NoEnemyWithState = 3,
+    NoEnemyWithBuff = 3,
     /// <summary>指定状態を持たない敵がいる場合。</summary>
-    EnemyWithoutState = 4,
+    EnemyWithoutBuff = 4,
     /// <summary>指定状態を持たない味方がいる場合。</summary>
-    AllyWithoutState = 5,
+    AllyWithoutBuff = 5,
     /// <summary>重症由来の状態を持つ敵がいる場合。</summary>
     WoundedEnemy = 6,
     /// <summary>指定名の味方がいる場合。</summary>
@@ -96,7 +96,7 @@ public enum EnemyActionConditionType
     /// <summary>自身のリソースが指定値になった時。</summary>
     OwnResourceReached = 13,
     /// <summary>自身に指定カテゴリーの状態が付与されている場合。</summary>
-    OwnStateCategory = 14,
+    OwnBuffCategory = 14,
     /// <summary>自身が先行の場合。</summary>
     ActsFirst = 15,
     /// <summary>指定スキルを宣言しない場合。</summary>
@@ -114,11 +114,11 @@ public enum EnemyActionConditionType
     /// <summary>自身への指定名のスキルに反応する。</summary>
     IncomingSkill = 22,
     /// <summary>自身への任意の状態付与に反応する。</summary>
-    IncomingState = 23,
+    IncomingBuff = 23,
     /// <summary>自身への指定カテゴリーの状態付与に反応する。</summary>
-    IncomingStateCategory = 24,
+    IncomingBuffCategory = 24,
     /// <summary>自身への指定カテゴリーの行為または状態付与に反応する。</summary>
-    IncomingActionOrState = 25,
+    IncomingActionOrBuff = 25,
     /// <summary>自身への行為の達成値が指定値以上の場合に反応する。</summary>
     IncomingResultMinimum = 26,
     /// <summary>自身への行為の達成値が指定値以下の場合に反応する。</summary>
@@ -134,7 +134,7 @@ public enum EnemyActionConditionType
     /// <summary>敵が指定カテゴリーの行為を発動した時に反応する。</summary>
     EnemyAction = 32,
     /// <summary>自身に指定状態のいずれかを付与した者に反応する。</summary>
-    StateApplier = 33,
+    BuffApplier = 33,
     /// <summary>対象となる味方がいない場合に次の対象選択を使う。</summary>
     NoAllyTarget = 34,
     /// <summary>直前の規則で対象を選べなかった場合。</summary>
@@ -146,16 +146,16 @@ public enum EnemyActionConditionType
     /// <summary>所有者が指定カテゴリーの行為の対象に選ばれた時に反応する。</summary>
     OwnerTargeted = 38,
     /// <summary>自身が指定状態になる時に反応する。</summary>
-    EnterOwnState = 39
+    EnterOwnBuff = 39
 }
 
 /// <summary>行動対象を選ぶときに候補を絞り込む条件。</summary>
 public enum EnemyTargetFilterType
 {
     /// <summary>指定状態を持つ対象に限定する。</summary>
-    State = 0,
+    Buff = 0,
     /// <summary>指定状態を持たない対象に限定する。</summary>
-    WithoutState = 1,
+    WithoutBuff = 1,
     /// <summary>指定カテゴリーの対象に限定する。</summary>
     Category = 2,
     /// <summary>指定種族のいずれかに限定する。</summary>
@@ -167,7 +167,7 @@ public enum EnemyTargetFilterType
     /// <summary>対象候補のうちHPが最も低い者に限定する。</summary>
     LowestHp = 6,
     /// <summary>指定名の状態のスタック数が指定数以上の対象に限定する。</summary>
-    StateStacksAtLeast = 7
+    BuffStacksAtLeast = 7
 }
 
 [Serializable]

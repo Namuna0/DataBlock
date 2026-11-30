@@ -64,11 +64,11 @@ public static partial class SkillTextConverter
         var data = new SkillTextData();
         SkillBody current = data.Skill;
         EffectType[] sections = Array.Empty<EffectType>();
-        StateDefinition state = null;
-        bool inlineStateBody = false;
+        BuffDefinition buff = null;
+        bool inlineBuffBody = false;
         string conditions = "";
         bool named = false, description = false;
-        var stateOwners = new System.Collections.Generic.Dictionary<StateDefinition, SkillBody>();
+        var buffOwners = new System.Collections.Generic.Dictionary<BuffDefinition, SkillBody>();
         for (int i = start; i <= end; i++)
         {
             // Markdown transport sometimes escapes multiplication signs. Flavor text
@@ -99,35 +99,35 @@ public static partial class SkillTextConverter
                 {
                     var summon = new SummonedEntityDefinition { Name = Need(summonHeader.Groups[1].Value, "召喚名") };
                     if (data.Summons.Any(x => x.Name == summon.Name)) throw new InvalidOperationException("召喚定義が重複しています：" + summon.Name);
-                    data.Summons.Add(summon); current = summon; sections = Array.Empty<EffectType>(); state = null; conditions = ""; continue;
+                    data.Summons.Add(summon); current = summon; sections = Array.Empty<EffectType>(); buff = null; conditions = ""; continue;
                 }
                 if (line.StartsWith("●"))
                 {
-                    if (state != null && ReadStateLine(state, line.Substring(1).Trim())) continue;
+                    if (buff != null && ReadBuffLine(buff, line.Substring(1).Trim())) continue;
                     if (!description && current == data.Skill && current.Effects.Count == 0 && current.Roll.Count == 0 &&
                         i + 1 <= end && StartsChoiceFields(lines[i + 1].Trim())) description = true;
                     if (!description) throw new InvalidOperationException("子スキルの前に選択式の【説明】が必要です。");
                     current = new SkillBody { Name = Need(line.Substring(1), "子スキル名") };
-                    data.Skill.Choices.Add(current); sections = Array.Empty<EffectType>(); state = null; conditions = ""; continue;
+                    data.Skill.Choices.Add(current); sections = Array.Empty<EffectType>(); buff = null; conditions = ""; continue;
                 }
                 if (IsCategoryLine(line) && sections.Length == 0 && conditions.Length == 0)
                 {
                     if (current.Categories.Count > 0) throw new InvalidOperationException("カテゴリー行が重複しています。");
                     current.Categories = Categories(line); continue;
                 }
-                // A bare state heading belongs to a state already referenced by this skill.
-                var shortState = M(line, @"^([^〈〉《》【】：:。]+)[：:](.+)$");
-                if (shortState.Success && current.Effects.SelectMany(e => e.Contents)
-                    .Any(c => c.Parameters.Contains(shortState.Groups[1].Value)))
-                    line = shortState.Groups[1].Value + "効果：" + shortState.Groups[2].Value;
-                if (TryStateHeader(line, out var definedState, out string stateBody))
+                // A bare buff heading belongs to a buff already referenced by this skill.
+                var shortBuff = M(line, @"^([^〈〉《》【】：:。]+)[：:](.+)$");
+                if (shortBuff.Success && current.Effects.SelectMany(e => e.Contents)
+                    .Any(c => c.Parameters.Contains(shortBuff.Groups[1].Value)))
+                    line = shortBuff.Groups[1].Value + "効果：" + shortBuff.Groups[2].Value;
+                if (TryBuffHeader(line, out var definedBuff, out string buffBody))
                 {
-                    RegisterState(definedState);
-                    state = definedState;
+                    RegisterBuff(definedBuff);
+                    buff = definedBuff;
                     conditions = "";
-                    inlineStateBody = stateBody.Length > 0;
-                    if (inlineStateBody && !ReadTable(stateBody, ref i, state) && !ReadStateText(state, stateBody))
-                        throw new InvalidOperationException("未対応の状態効果です：" + stateBody);
+                    inlineBuffBody = buffBody.Length > 0;
+                    if (inlineBuffBody && !ReadTable(buffBody, ref i, buff) && !ReadBuffText(buff, buffBody))
+                        throw new InvalidOperationException("未対応の状態効果です：" + buffBody);
                     continue;
                 }
                 Match header = FieldHeader(line);
@@ -145,7 +145,7 @@ public static partial class SkillTextConverter
                         if (owners.Count == 1) current = owners[0];
                     }
                     string key = header.Groups[1].Value, body = header.Groups[2].Value.Trim();
-                    sections = Array.Empty<EffectType>(); state = null; conditions = "";
+                    sections = Array.Empty<EffectType>(); buff = null; conditions = "";
                     SkillFields.TryGetValue(key, out var field);
                     switch (field)
                     {
@@ -220,9 +220,9 @@ public static partial class SkillTextConverter
                     continue;
                 }
                 line = Unbullet(line);
-                bool stateNote = line.StartsWith("*") || line.StartsWith("＊");
-                if (ReadTable(line, ref i, state)) continue;
-                if (state != null && ReadStateText(state, line, current, sections, sections.Length == 0 || !inlineStateBody || stateNote)) continue;
+                bool buffNote = line.StartsWith("*") || line.StartsWith("＊");
+                if (ReadTable(line, ref i, buff)) continue;
+                if (buff != null && ReadBuffText(buff, line, current, sections, sections.Length == 0 || !inlineBuffBody || buffNote)) continue;
                 if (line.StartsWith("*") || line.StartsWith("＊")) throw new InvalidOperationException("未対応の状態の解除条件です：" + line);
                 // 見出しをまたいで続く宣言条件も、条件の文型で読み取る。
                 if (conditions.Length > 0 || sections.Length == 0)
@@ -234,34 +234,34 @@ public static partial class SkillTextConverter
             catch (InvalidOperationException e) { throw new InvalidOperationException((i + 1) + "行目：" + e.Message + "\n原文：" + lines[i], e); }
         }
         if (!named) throw new InvalidOperationException("スキル名がありません。");
-        MergeChoiceStateDefinitions(data);
-        CompleteStackStateReferences(data);
+        MergeChoiceBuffDefinitions(data);
+        CompleteStackBuffReferences(data);
         CompleteDelayedAttackModifiers(data);
         CompleteSelectedSkillModifiers(data);
         CompleteAreaProgressModifiers(data);
         if (description && data.Skill.Choices.Count == 0) throw new InvalidOperationException("説明に対応する子スキルがありません。");
-        // Preserve the established common-trigger representation for a state
-        // containing only a damage/power modifier. Mixed states use local triggers.
-        foreach (StateDefinition parsedState in data.States) NormalizeStateTrigger(parsedState);
+        // Preserve the established common-trigger representation for a buff
+        // containing only a damage/power modifier. Mixed buffs use local triggers.
+        foreach (BuffDefinition parsedBuff in data.Buffs) NormalizeBuffTrigger(parsedBuff);
         return data;
 
-        void RegisterState(StateDefinition definition)
+        void RegisterBuff(BuffDefinition definition)
         {
-            if (data.States.Any(x => x.Name == definition.Name &&
-                (stateOwners[x] == current || !data.Skill.Choices.Contains(current) || !data.Skill.Choices.Contains(stateOwners[x]))))
+            if (data.Buffs.Any(x => x.Name == definition.Name &&
+                (buffOwners[x] == current || !data.Skill.Choices.Contains(current) || !data.Skill.Choices.Contains(buffOwners[x]))))
                 throw new InvalidOperationException("状態定義が重複しています：" + definition.Name);
-            data.States.Add(definition);
-            stateOwners.Add(definition, current);
+            data.Buffs.Add(definition);
+            buffOwners.Add(definition, current);
         }
 
-        bool ReadInlineState(string definition)
+        bool ReadInlineBuff(string definition)
         {
-            if (!TryStateHeader(definition, out var nested, out var body, allowShorthand: true) || !ReadStateText(nested, body)) return false;
-            RegisterState(nested);
+            if (!TryBuffHeader(definition, out var nested, out var body, allowShorthand: true) || !ReadBuffText(nested, body)) return false;
+            RegisterBuff(nested);
             return true;
         }
 
-        bool ReadTable(string header, ref int index, StateDefinition owner)
+        bool ReadTable(string header, ref int index, BuffDefinition owner)
         {
             if (owner != null && header == StackTableHeader)
             {
@@ -270,7 +270,7 @@ public static partial class SkillTextConverter
                 {
                     string tier = ReadStackTier(lines[index + 1]);
                     if (tier == null) break;
-                    if (!ReadStateText(owner, tier)) throw new InvalidOperationException("未対応の段階効果です：" + tier);
+                    if (!ReadBuffText(owner, tier)) throw new InvalidOperationException("未対応の段階効果です：" + tier);
                     index++;
                 }
                 if (index == start) throw new InvalidOperationException("スタック段階の効果が必要です。");
@@ -283,8 +283,8 @@ public static partial class SkillTextConverter
                 current.Effects.Add(new EffectDefinition { Type = EffectType.Passive, Contents = choice });
                 return true;
             }
-            if (!CommonEffectRollTable.TryRead(header, lines, ref index, end, ReadInlineState, out var contents)) return false;
-            if (owner != null) AddStateEffect(owner, NoTriggers(), contents.ToArray());
+            if (!CommonEffectRollTable.TryRead(header, lines, ref index, end, ReadInlineBuff, out var contents)) return false;
+            if (owner != null) AddBuffEffect(owner, NoTriggers(), contents.ToArray());
             else foreach (var section in sections) current.Effects.Add(new EffectDefinition { Type = section, Contents = new List<EffectContent>(contents) });
             return true;
         }

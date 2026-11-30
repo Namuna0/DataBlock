@@ -61,7 +61,7 @@ internal sealed class RecipeTextConverterTests
     }
 
     [Test]
-    public void StateExpiryAndFlavorBelongToTheRecipeThatDeclaredThem()
+    public void BuffExpiryAndFlavorBelongToTheRecipeThatDeclaredThem()
     {
         var item = ItemTextConverter.Parse(Book +
             "●占術\n【アクティブ効果】対象を永続的に《見通し》状態にする。\n" +
@@ -69,9 +69,9 @@ internal sealed class RecipeTextConverterTests
             "●幸運B]及び[感知B]によるダイスロールを行った後、この状態は解除される。\n" +
             "【成功効果】達成回数+1\n" + Divider + "\n占術の説明。\n" + Divider + "\n本の説明。");
         var recipe = item.Item.Skills.Single();
-        var state = recipe.States.Single();
-        Assert.That(state.Name, Is.EqualTo("見通し"));
-        Assert.That(state.Effects.SelectMany(e => e.Contents).Last().Type, Is.EqualTo(EffectContentType.ExpireAfterTwoAbilityRolls));
+        var buff = recipe.Buffs.Single();
+        Assert.That(buff.Name, Is.EqualTo("見通し"));
+        Assert.That(buff.Effects.SelectMany(e => e.Contents).Last().Type, Is.EqualTo(EffectContentType.ExpireAfterTwoAbilityRolls));
         Assert.That(recipe.Skill.Effects.Any(e => e.Type == EffectType.Success), Is.True);
         Assert.That(recipe.Skill.Flavor, Is.EqualTo("占術の説明。"));
         Assert.That(item.Item.Flavor, Is.EqualTo("本の説明。"));

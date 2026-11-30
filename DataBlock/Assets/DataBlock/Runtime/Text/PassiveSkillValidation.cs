@@ -8,7 +8,7 @@ public static partial class SkillTextConverter
     {
         var gains = skill.Effects.Where(x => x.Type == EffectType.Passive)
             .SelectMany(x => x.Contents.Select(c => new { Definition = x, Content = c }))
-            .Where(x => x.Content.Type == EffectContentType.GainMappedStateStacks).ToList();
+            .Where(x => x.Content.Type == EffectContentType.GainMappedBuffStacks).ToList();
         var costs = skill.Overrides.Where(x => x.Type == EffectType.Passive)
             .SelectMany(x => x.Contents.Select(c => new { Definition = x, Content = c }))
             .Where(x => x.Content.Type == EffectContentType.ReduceResourceCostPerMappedStacks).ToList();
@@ -16,11 +16,11 @@ public static partial class SkillTextConverter
         if (gains.Count + costs.Count + restores.Count == 0) return;
 
         foreach (var gain in gains) TryPassiveContentText(gain.Content, out _);
-        string[] rules = gains.Select(x => VariableArgs(x.Content.Parameters, 6, "GainMappedStateStacks")[3]).ToArray();
+        string[] rules = gains.Select(x => VariableArgs(x.Content.Parameters, 6, "GainMappedBuffStacks")[3]).ToArray();
         if (rules.Distinct(StringComparer.Ordinal).Count() != rules.Length) throw new InvalidOperationException("属性スタック参照名が重複しています。");
         if (gains.Count != costs.Count || costs.Count != restores.Count) throw new InvalidOperationException("属性スタックには取得・消費軽減・回復を1件ずつ指定してください。");
         string[] costRules = costs.Select(x => Args(x.Content.Parameters, 6, "ReduceResourceCostPerMappedStacks")[2]).ToArray();
-        string[] restoreRules = restores.Select(x => Args(x.Triggers[0].Conditions.And[0].Parameters, 4, "MappedStateStackInterval")[1]).ToArray();
+        string[] restoreRules = restores.Select(x => Args(x.Triggers[0].Conditions.And[0].Parameters, 4, "MappedBuffStackInterval")[1]).ToArray();
         if (costRules.Distinct(StringComparer.Ordinal).Count() != costRules.Length ||
             restoreRules.Distinct(StringComparer.Ordinal).Count() != restoreRules.Length ||
             !new HashSet<string>(rules, StringComparer.Ordinal).SetEquals(costRules) ||
@@ -40,7 +40,7 @@ public static partial class SkillTextConverter
                 throw new InvalidOperationException("属性スタック取得と消費軽減の行動カテゴリーが一致しません。");
             var matchingRestores = restores.Where(x => IsMappedStackRestore(x, p[2])).ToList();
             if (matchingRestores.Count != 1) throw new InvalidOperationException("消費軽減が参照するスタック回復を1件指定してください：" + p[2]);
-            string[] interval = Args(matchingRestores[0].Triggers[0].Conditions.And[0].Parameters, 4, "MappedStateStackInterval");
+            string[] interval = Args(matchingRestores[0].Triggers[0].Conditions.And[0].Parameters, 4, "MappedBuffStackInterval");
             if (interval[0] != "Self" || interval[2] != p[3] || interval[3] != OneAttributePolicy)
                 throw new InvalidOperationException("消費軽減と回復のスタック間隔または参照方法が一致しません。");
             string[] recovery = Args(matchingRestores[0].Contents[0].Parameters, 3, "RestoreResource");

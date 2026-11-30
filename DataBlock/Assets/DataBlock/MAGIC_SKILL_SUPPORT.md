@@ -24,7 +24,7 @@ EffectContentType:
 | RerollGathering (38) | スキル名, Day, 回数 |
 | EquipSlotSubstitution (39) | Weapon, BothHands, OneHand |
 | TransformAtStacks (40) | Self, スタック状態, Equals, 閾値, HP, MP, 変化先状態 |
-| CyclingStateStacks (41) | Self, 行動カテゴリ, 状態名, 状態カテゴリ, 獲得数, 閾値, リソース, 回復量, リセット値 |
+| CyclingBuffStacks (41) | Self, 行動カテゴリ, 状態名, 状態カテゴリ, 獲得数, 閾値, リソース, 回復量, リセット値 |
 | DrainResource (42) | AllEnemies, MP, 減少量の式（正の量）, Self, ActualTotal, AllowOverflow |
 | CreateMeleeGroup (43) | Self, Target, 状態名 |
 | PreventMealPenalties (44) | Self, MealAndMealSet, ResourceAndStatDecrease |
@@ -32,16 +32,16 @@ EffectContentType:
 | GrantRaceTrait (46) | 種族カテゴリ, 選択数 |
 | CharacterRule (47) | 意味によるルール識別子, 名称・条件・数値などの引数... |
 | OptionalInvalidateAction (48) | Self, 行動カテゴリ, AtMost, 達成値 |
-| UseStateDefinitionAtStacks (49) | GreaterThan, 閾値, 定義名, ReplaceEffects, KeepIdentityAndStacks |
+| UseBuffDefinitionAtStacks (49) | GreaterThan, 閾値, 定義名, ReplaceEffects, KeepIdentityAndStacks |
 
 EffectContentType:
 
 - `SetRollRange=611`: Action, FumbleまたはCritical, 下限, 上限。両端を含む。スパイクは該当する基本範囲を置換する。
 - `MultiplyDamageReduction=612`: 軽減量倍率。既存のカウンター軽減を参照する。
 - `MultiplyPowerByTurnActivations=613`: 行動カテゴリ, 開始回数, 順次倍率..., 最大倍率。毎ターン回数をリセットする。
-- `StateTurnRecovery=614`: 状態名, リソース, 回復量, AnyTurn。指定状態を持つ間のターン開始時に適用する。
+- `BuffTurnRecovery=614`: 状態名, リソース, 回復量, AnyTurn。指定状態を持つ間のターン開始時に適用する。
 
-既存型の追加形式：`ApplyState` の対象 `SameMeleeExceptSelf`、`RerollActivation` の能力値指定 `Original`、`InvalidateTriggeredEffect` の `Target / Counter`、`SetAttackRule` の `Response / 回避 / Prohibit / ThisSkill`。`AddResourceCost` の自動適用はカテゴリ指定Passiveにも対応する。
+既存型の追加形式：`ApplyBuff` の対象 `SameMeleeExceptSelf`、`RerollActivation` の能力値指定 `Original`、`InvalidateTriggeredEffect` の `Target / Counter`、`SetAttackRule` の `Response / 回避 / Prohibit / ThisSkill`。`AddResourceCost` の自動適用はカテゴリ指定Passiveにも対応する。
 
 ## キャラクタールール
 

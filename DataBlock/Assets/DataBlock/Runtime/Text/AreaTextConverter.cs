@@ -79,7 +79,7 @@ public static class AreaTextConverter
             }
             foreach (var table in section.Encounters)
             {
-                parts.Add(AreaRollTextCodec.Build(table, data.States, events));
+                parts.Add(AreaRollTextCodec.Build(table, data.Buffs, events));
                 hasRoll |= AreaRollTextCodec.HasRoll(table);
             }
             foreach (var action in section.Actions)
@@ -87,7 +87,7 @@ public static class AreaTextConverter
                 if (action == null) throw new InvalidOperationException("エリアの行動が空です。");
                 var lines = new List<string>();
                 if (!string.IsNullOrEmpty(action.Name)) lines.Add("●" + action.Name);
-                lines.AddRange(AreaActionTextCodec.Build(action, data.States));
+                lines.AddRange(AreaActionTextCodec.Build(action, data.Buffs));
                 if (lines.Count > 0) parts.Add(string.Join("\n", lines));
             }
         }
@@ -186,9 +186,9 @@ public static class AreaTextConverter
                 area.Sections.Add(group);
             }
             if (section.IsEncounter)
-                group.Encounters.Add(AreaRollTextCodec.Parse(section.Name, section.Body, data.States, data.Events));
+                group.Encounters.Add(AreaRollTextCodec.Parse(section.Name, section.Body, data.Buffs, data.Events));
             else if (section.Name.Length > 0 || section.Body.Any(s => !string.IsNullOrWhiteSpace(s)))
-                group.Actions.Add(AreaActionTextCodec.Parse(section.Name, section.Body, data.States));
+                group.Actions.Add(AreaActionTextCodec.Parse(section.Name, section.Body, data.Buffs));
         }
         // 終端のイベントに続く最初の区切りはその説明。空の区切りを重ねればエリアの説明になる。
         if (!emptyEventFlavor && area.Flavor.Length > 0 && LastEventWithoutFlavor(data) is AreaEncounterEvent lastEvent)

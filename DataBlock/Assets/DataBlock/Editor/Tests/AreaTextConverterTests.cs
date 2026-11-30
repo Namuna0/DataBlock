@@ -136,13 +136,13 @@ internal sealed class AreaTextConverterTests
     }
 
     [Test]
-    public void ExportSeparatesBothAreaStatesAndNestedSkillDefinitions()
+    public void ExportSeparatesBothAreaBuffsAndNestedSkillDefinitions()
     {
         var area = AreaTextConverter.Parse(Title + Table);
-        area.States.Add(new StateDefinition { Name = "濃霧" });
+        area.Buffs.Add(new BuffDefinition { Name = "濃霧" });
         var trap = SkillTextConverter.Parse("《落石》\n〈攻撃〉\n【宣言条件】キャラクターを1体選択\n"
             + "【アクティブ効果】自身のHPを10回復する。");
-        trap.States.Add(new StateDefinition { Name = "気絶" });
+        trap.Buffs.Add(new BuffDefinition { Name = "気絶" });
         trap.Summons.Add(new SummonedEntityDefinition { Name = "岩塊" });
         var encounter = new AreaEncounterEvent { Id = 1, Action = trap };
         area.Events.Add(encounter);
@@ -153,7 +153,7 @@ internal sealed class AreaTextConverterTests
         var exported = JsonNode.Parse(preview.Main)["Events"][0]["Action"]["Skill"];
         var full = JsonNode.Parse(JsonUtility.ToJson(trap.Skill));
         Assert.That(JsonNode.DeepEquals(exported, full), Is.True);
-        Assert.That(preview.Main, Does.Not.Contain("\"States\"").And.Not.Contain("\"Summons\""));
+        Assert.That(preview.Main, Does.Not.Contain("\"Buffs\"").And.Not.Contain("\"Summons\""));
         CollectionAssert.AreEquivalent(new[] { "濃霧", "気絶" },
             JsonNode.Parse(preview.Buff).AsArray().Select(s => (string)s["Name"]));
         Assert.That((string)JsonNode.Parse(preview.Summons)[0]["Name"], Is.EqualTo("岩塊"));

@@ -45,12 +45,12 @@ internal sealed class ConsumableEffectTests
     }
 
     [Test]
-    public void SecondaryCheckPreservesTheUseRollAndTheStateDefinition()
+    public void SecondaryCheckPreservesTheUseRollAndTheBuffDefinition()
     {
         var data = SkillTextConverter.Parse("《試飲》\n【発動ロール】自動成功\n【アクティブ効果】自身は《軽減》状態になる。\n軽減効果〈マインド〉：自身がSPを消費する際、消費量は-2される。\n行為判定1d100*[生命B] 目標値40を行う。\n失敗した時、自身は永続的に《酔い》スタックを3得る。");
         var check = data.Skill.Effects.SelectMany(e => e.Contents).Single(c => c.Type == EffectContentType.FailedCheckPermanentStacks);
         Assert.That(check.Parameters, Is.EqualTo(new[] { "1d100*[生命B]", "40", "酔い", "3" }));
-        Assert.That(data.States.Single().Effects.Single().Contents.Single().Parameters, Is.EqualTo(new[] { "ResourceCostDelta", "SP", "-2" }));
+        Assert.That(data.Buffs.Single().Effects.Single().Contents.Single().Parameters, Is.EqualTo(new[] { "ResourceCostDelta", "SP", "-2" }));
         var rebuilt = SkillTextConverter.Build(data);
         StringAssert.Contains("【発動ロール】自動成功", rebuilt);
         Assert.That(JsonUtility.ToJson(SkillTextConverter.Parse(rebuilt)), Is.EqualTo(JsonUtility.ToJson(data)));

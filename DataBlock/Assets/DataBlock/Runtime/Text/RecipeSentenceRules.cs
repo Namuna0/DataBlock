@@ -6,9 +6,9 @@ public static partial class SkillTextConverter
     {
         var active = new RuleSection(list, false, EffectType.Active);
         var declaration = new RuleSection(list, false, EffectType.Declaration);
-        var state = new RuleSection(list, true, EffectType.Passive);
-        state.Add(EffectContentType.ExpireAfterTwoAbilityRolls, "[{0}]及び[{1}]によるダイスロールを行った後、この状態は解除される。", RuleNamePattern, RuleNamePattern);
-        state.Add(EffectContentType.NoEffect, "何もなし。");
+        var buff = new RuleSection(list, true, EffectType.Passive);
+        buff.Add(EffectContentType.ExpireAfterTwoAbilityRolls, "[{0}]及び[{1}]によるダイスロールを行った後、この状態は解除される。", RuleNamePattern, RuleNamePattern);
+        buff.Add(EffectContentType.NoEffect, "何もなし。");
         declaration.Add(EffectContentType.SubstituteIngredientForGrade, "グレードを{0}する代わりに《{1}》を〈{2}〉で代用可能。", RuleSignedPattern, RuleNamePattern, RuleNamePattern);
         active.Add(EffectContentType.NameAndWriteProducedItem, "このアイテムを{0}（[任意の名前]）の様に名付け、本文を覚えて置いてください。", RuleNamePattern);
         active.Add(EffectContentType.ReplaceProductForNamedTarget, "対象が《{0}》の場合、《{1}》を代わりに獲得します。", RuleNamePattern, RuleNamePattern);
@@ -20,15 +20,15 @@ public static partial class SkillTextConverter
         active.Add(EffectContentType.TimedExtraRewardOnCheck, "{0}日の間、{1}と{2}によるダイスロールを行う際、追加で{3} 目標値{4}のダイスロールを行い、成功した時、追加でもう一度その報酬のダイスロールを行っても良い。", RulePositivePattern, RuleNamePattern, RuleNamePattern, ArithmeticPattern, RulePositivePattern);
         active.Add(EffectContentType.IncreaseDropsOnVictoryThisTurn, "このターン味方の勝利で戦闘が終わった時、対象のドロップロールのダイス目を{0}する。", RuleSignedPattern);
         active.Add(EffectContentType.SkipDurabilityOnAreaExit, "対象はこのエリアから移動する時、耐久ロールを行わなくてもよい。");
-        state.Add(EffectContentType.StateTurnScope, "継続{0}ターン目{1}の効果。", RulePositivePattern, @"のみ|以降");
-        state.Add(EffectContentType.RecoverTwoResourcesOnDecrease, "自身の{0}が減少した時、{1}と{2}は{3}回復する。", RuleResourcePattern, RuleResourcePattern, RuleResourcePattern, RulePositivePattern);
-        state.Add(EffectContentType.ScaleRecipientCategoryAchievement, "{0}の〈{1}〉達成値は{2}倍される。", @"自身|対象", RuleNamePattern, RuleFactorPattern);
-        state.Add(EffectContentType.AddRecipientResource, "対象の{0}が{1}加算される。", RuleResourcePattern, RuleSignedPattern);
-        state.Add(EffectContentType.PreventResourceDecreaseThisTurn, "自身はこのターンリソースが減らない。");
-        state.Add(EffectContentType.IgnoreEnemyStateEffects, "敵から付与された状態の効果を受けない。");
-        state.Add(EffectContentType.SourceRepeatedWeaponAttack, "付与者の武器威力{0}の威力で{1}回連続自身は攻撃を受ける。", RulePositivePattern, RulePositivePattern);
-        state.Add(EffectContentType.IncomingCategoryAchievement, "自身に対する〈{0}〉の達成値は{1}される。", RuleNamePattern, RuleSignedPattern);
-        state.Add(EffectContentType.ScaleTwoAbilityChecks, "自身の[{0}]及び[{1}]による達成値は×{2}倍される。", RuleNamePattern, RuleNamePattern, RuleFactorPattern);
+        buff.Add(EffectContentType.BuffTurnScope, "継続{0}ターン目{1}の効果。", RulePositivePattern, @"のみ|以降");
+        buff.Add(EffectContentType.RecoverTwoResourcesOnDecrease, "自身の{0}が減少した時、{1}と{2}は{3}回復する。", RuleResourcePattern, RuleResourcePattern, RuleResourcePattern, RulePositivePattern);
+        buff.Add(EffectContentType.ScaleRecipientCategoryAchievement, "{0}の〈{1}〉達成値は{2}倍される。", @"自身|対象", RuleNamePattern, RuleFactorPattern);
+        buff.Add(EffectContentType.AddRecipientResource, "対象の{0}が{1}加算される。", RuleResourcePattern, RuleSignedPattern);
+        buff.Add(EffectContentType.PreventResourceDecreaseThisTurn, "自身はこのターンリソースが減らない。");
+        buff.Add(EffectContentType.IgnoreEnemyBuffEffects, "敵から付与された状態の効果を受けない。");
+        buff.Add(EffectContentType.SourceRepeatedWeaponAttack, "付与者の武器威力{0}の威力で{1}回連続自身は攻撃を受ける。", RulePositivePattern, RulePositivePattern);
+        buff.Add(EffectContentType.IncomingCategoryAchievement, "自身に対する〈{0}〉の達成値は{1}される。", RuleNamePattern, RuleSignedPattern);
+        buff.Add(EffectContentType.ScaleTwoAbilityChecks, "自身の[{0}]及び[{1}]による達成値は×{2}倍される。", RuleNamePattern, RuleNamePattern, RuleFactorPattern);
         active.Add(EffectContentType.TargetRollDice, "対象は{0}のダイスロールを行う。", @"[1-9][0-9]*d[1-9][0-9]*");
         active.Add(EffectContentType.GrantRolledFortuneUntilDayEnd, "ダイスロールの結果に応じて以下の占い効果を{0}日終了まで付与する。", RulePositivePattern);
         active.Add(EffectContentType.GrantAreaFortuneUntilDayEnd, "ダイスロールの結果に応じて以下の占い効果《{0}》を{1}日終了まで付与する。", RuleNamePattern, RulePositivePattern);

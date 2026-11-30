@@ -5,10 +5,10 @@ using System.Linq;
 internal static partial class CommonEffectTextCodec
 {
     // ConditionalRule parameters are trigger key, operation key, then their arguments in order.
-    // Names of items, states, categories and skills are arguments, including for named equipment effects.
+    // Names of items, buffs, categories and skills are arguments, including for named equipment effects.
     private const string Label = @"[^《》〈〉【】\[\]：:,。\r\n]+?";
     private const string TagList = @"[^《》〈〉【】。\r\n]+?";
-    private const string StateRef = @"[^《》、。\r\n]+";
+    private const string BuffRef = @"[^《》、。\r\n]+";
     private const string Stat = @"(?:[一-龠ァ-ヶー]+B|防御点|[A-Z]+最大値)";
     private const string Resource = @"(?:HP|MP|SP|ACT|SAN)";
     private const string RuleAmount = @"[0-9]+";
@@ -16,12 +16,12 @@ internal static partial class CommonEffectTextCodec
     private const string Delta = @"[+-][0-9]+(?:\.[0-9]+)?";
     private const string Formula = @"(?:\[[^\[\]。]+\]|[0-9.+*/d()×\-])+";
 
-    // A rule may refer to a state defined outside the block that owns it.
-    private static readonly Dictionary<string, int[]> StateArgumentIndexes = new Dictionary<string, int[]>();
+    // A rule may refer to a buff defined outside the block that owns it.
+    private static readonly Dictionary<string, int[]> BuffArgumentIndexes = new Dictionary<string, int[]>();
     private static DataBlockSentencePattern Sentence(string key, string template, params string[] arguments)
     {
-        var stateArgs = Enumerable.Range(0, arguments.Length).Where(i => arguments[i] == StateRef).ToArray();
-        if (stateArgs.Length > 0) StateArgumentIndexes.Add(key, stateArgs);
+        var buffArgs = Enumerable.Range(0, arguments.Length).Where(i => arguments[i] == BuffRef).ToArray();
+        if (buffArgs.Length > 0) BuffArgumentIndexes.Add(key, buffArgs);
         return new DataBlockSentencePattern(key, template, arguments);
     }
 
@@ -33,8 +33,8 @@ internal static partial class CommonEffectTextCodec
         Sentence("SelectedCategoryDamage", "この武器の選択を条件に〈{0}〉によってダメージを与えた時", Label),
         Sentence("SelectedHealing", "この武器の選択を条件に対象の{0}を回復する際", Resource),
         Sentence("AfterUsingWeapon", "この武器の選択を条件にスキルを発動した後"),
-        Sentence("SelectedStateApplied", "この武器の選択を条件に対象を《{0}》付与した時", StateRef),
-        Sentence("SelectedWithoutStateRequirement", "この武器の選択を条件に自身の《{0}》状態を宣言条件に含めないスキルを発動する場合", StateRef),
+        Sentence("SelectedBuffApplied", "この武器の選択を条件に対象を《{0}》付与した時", BuffRef),
+        Sentence("SelectedWithoutBuffRequirement", "この武器の選択を条件に自身の《{0}》状態を宣言条件に含めないスキルを発動する場合", BuffRef),
         Sentence("CounterSelectedWeapon", "この武器の選択を条件に発動されたスキルにカウンター効果を発動する場合"),
         Sentence("SelectedRepeatHits", "この武器の選択を条件に発動したスキルによって、{0}ターンの間に同じ対象に{1}回以上ダメージを与えた時", RuleAmount, RuleAmount),
         Sentence("SelfRaceName", "自身の種族が《{0}》である場合", Label),
@@ -45,7 +45,7 @@ internal static partial class CommonEffectTextCodec
         Sentence("CheckSucceeded", "成功した場合"),
         Sentence("SuccessfulStatRoll", "{0}による発動ロールを成功させた時", Stat),
         Sentence("HealingWithCategory", "自身が〈{0}〉によってキャラクターの体力を回復するとき", Label),
-        Sentence("ApplyingStateWithCategory", "自身が〈{0}〉によってキャラクターへ状態を付与する時", Label),
+        Sentence("ApplyingBuffWithCategory", "自身が〈{0}〉によってキャラクターへ状態を付与する時", Label),
         Sentence("TargetHasTurnRecovery", "攻撃対象に毎ターンリソースを回復する状態が付与されている場合"),
         Sentence("NoBattleDamage", "戦闘中、自身が{0}度もダメージを受けなかったなら", RuleAmount),
         Sentence("MoveAgainstEnemy", "自身が敵キャラクターを選択して〈{0}〉を発動した時", Label),
@@ -79,7 +79,7 @@ internal static partial class CommonEffectTextCodec
         Sentence("EquippedClass", "自身がクラス《{0}》を設定している場合", Label),
         Sentence("ClassEquipped", "クラス《{0}》を装備しているなら", Label),
         Sentence("OwnRace", "自身が種族〈{0}〉である場合", Label),
-        Sentence("WhileInState", "自身が《{0}》状態の時", StateRef),
+        Sentence("WhileInBuff", "自身が《{0}》状態の時", BuffRef),
         Sentence("EquippedCategories", "自身が〈{0}〉かつ〈{1}〉を装備しているなら", Label, Label),
         Sentence("HasItem", "アイテムを所持している場合"),
         Sentence("AreaCategory", "エリアに〈{0}〉が含まれる場合", Label),
@@ -90,7 +90,7 @@ internal static partial class CommonEffectTextCodec
         Sentence("InactiveCombat", "自身が戦闘中ではない時"),
         Sentence("WeaponAttackDamage", "自身がこの武器威力による〈{0}〉によってダメージを与えた時", Label),
         Sentence("WeaponDamage", "この武器による〈{0}〉で対象にダメージを与えた時", Label),
-        Sentence("WeaponKill", "この武器によって対象を《{0}》状態にしたとき", StateRef),
+        Sentence("WeaponKill", "この武器によって対象を《{0}》状態にしたとき", BuffRef),
         Sentence("WeaponMultiHit", "この武器によって、{0}ターンの間に同一対象に{1}回以上のダメージを与えた時", RuleAmount, RuleAmount),
         Sentence("WeaponBlocked", "この武器による〈{0}〉に対して〈{1}〉を宣言される時", Label, Label),
         Sentence("WeaponEvaded", "この武器による〈{0}〉を〈{1}〉によって無効にされた時", Label, Label),
@@ -103,8 +103,8 @@ internal static partial class CommonEffectTextCodec
         Sentence("ItemConsumedForActive", "アイテムを消費してアクティブ効果を発動する際"),
         Sentence("BuffAlly", "自身が、味方にバフを付与した時"),
         Sentence("GiveAllyBuff", "自身が味方に対してバフを付与する時"),
-        Sentence("GiveAllyState", "自身が味方に対して状態を付与する時"),
-        Sentence("GiveEnemyState", "自身が敵キャラクターに状態を付与したとき"),
+        Sentence("GiveAllyAnyBuff", "自身が味方に対して状態を付与する時"),
+        Sentence("GiveEnemyBuff", "自身が敵キャラクターに状態を付与したとき"),
         Sentence("WeaponVsTarget", "この武器による攻撃対象が〈{0}〉なら", Label),
         Sentence("DefenseReferenced", "自身の防御点が参照された時"),
         Sentence("AnyCheckWithStat", "自身が[{0}]による行為判定を行う時", Stat),
@@ -145,10 +145,10 @@ internal static partial class CommonEffectTextCodec
 
     private static readonly DataBlockSentencePattern[] Operations =
     {
-        Sentence("GiveSelectedState", "このアイテムによるスキルの選択対象を{0}ターンの間《{1}》にしても良い", RuleAmount, StateRef),
-        Sentence("GiveExtraTimedState", "さらに対象へ{0}ターンの間《{1}》状態を付与する", RuleAmount, StateRef),
+        Sentence("GiveSelectedBuff", "このアイテムによるスキルの選択対象を{0}ターンの間《{1}》にしても良い", RuleAmount, BuffRef),
+        Sentence("GiveExtraTimedBuff", "さらに対象へ{0}ターンの間《{1}》状態を付与する", RuleAmount, BuffRef),
         Sentence("ChangeResultDice", "達成値は+{0}される", Formula),
-        Sentence("EarnOnCategoryDeclare", "自身が〈{0}〉を宣言する度《{1}》スタックを永続的に{2}得る", Label, StateRef, RuleAmount),
+        Sentence("EarnOnCategoryDeclare", "自身が〈{0}〉を宣言する度《{1}》スタックを永続的に{2}得る", Label, BuffRef, RuleAmount),
         Sentence("CategoryCheckMultiplier", "〈{0}〉による発動ロールの達成値が×{1}倍される", Label, RuleFactor),
         Sentence("ReflectMitigatedDamage", "軽減した被ダメージの半分、相手のHPを減少させる。（最大{0}まで）", RuleAmount),
         Sentence("MaybeReceiveGift", "プレゼントがもらえるかもしれない"),
@@ -168,27 +168,27 @@ internal static partial class CommonEffectTextCodec
         Sentence("RollAndDamage", "達成値は{0}かつ被ダメージは×{1}倍される", Delta, RuleFactor),
         Sentence("MultiplyPower", "威力は×{0}倍される", RuleFactor),
         Sentence("ChangeTarget", "目標値は{0}される", Delta),
-        Sentence("UntilOtherTurn", "相手のターン開始まで対象を《{0}》状態にしても良い", StateRef),
+        Sentence("UntilOtherTurn", "相手のターン開始まで対象を《{0}》状態にしても良い", BuffRef),
         Sentence("DispelOnEitherDamage", "この状態はダメージまたはSANダメージを受けると解除される"),
-        Sentence("GrantAdditionalTargetState", "さらに選択可能なキャラクターを{0}体選んで、{1}ターンの間《{2}》状態を付与しても良い", RuleAmount, RuleAmount, StateRef),
-        Sentence("StateStatCheckFactor", "自身は[{0}]による行為判定の達成値が×{1}倍される", Stat, RuleFactor),
-        Sentence("ConvertStacksInBattle", "*戦闘中、任意のタイミングでこのスタックを全て《{0}》状態に変換する", StateRef),
+        Sentence("GrantAdditionalTargetBuff", "さらに選択可能なキャラクターを{0}体選んで、{1}ターンの間《{2}》状態を付与しても良い", RuleAmount, RuleAmount, BuffRef),
+        Sentence("BuffStatCheckFactor", "自身は[{0}]による行為判定の達成値が×{1}倍される", Stat, RuleFactor),
+        Sentence("ConvertStacksInBattle", "*戦闘中、任意のタイミングでこのスタックを全て《{0}》状態に変換する", BuffRef),
         Sentence("PartyEntryResource", "パーティー全員は〈{0}〉へ移動する度に{1}を{2}回復する", Label, Resource, Formula),
         Sentence("DualTagStatMultiplier", "自身が〈{0}〉及び〈{1}〉の場合[{2}]は×{3}倍される", Label, Label, Stat, RuleFactor),
         Sentence("DualElementStats", "自身の[{0}]と[{1}]は{2}される", Stat, Stat, Delta),
-        Sentence("StateStatGain", "自身の{0}が{1}加算される", Stat, Delta),
-        Sentence("StateRollAddition", "自身の[{0}]による行為判定の達成値は{1}される", Stat, Delta),
-        Sentence("StateRollMultiplier", "[{0}]による行為判定を行う際、達成値が×{1}倍される", Stat, RuleFactor),
+        Sentence("BuffStatGain", "自身の{0}が{1}加算される", Stat, Delta),
+        Sentence("BuffRollAddition", "自身の[{0}]による行為判定の達成値は{1}される", Stat, Delta),
+        Sentence("BuffRollMultiplier", "[{0}]による行為判定を行う際、達成値が×{1}倍される", Stat, RuleFactor),
         Sentence("OptionalNamedRoll", "毎ターン開始時：{0} 達成値{1}の行為判定を行う", Formula, RuleAmount),
         Sentence("GainResource", "{0}を{1}得る", Resource, RuleAmount),
         Sentence("GainResourceOnSuccess", "成功時{0}を{1}得る", Resource, RuleAmount),
         Sentence("ExtraElementAttack", "以降追加で{0}の{1}属性攻撃を与えても良い", Formula, Label),
-        Sentence("GiveEffectTargetState", "発動対象を《{0}》状態にする", StateRef),
+        Sentence("GiveEffectTargetBuff", "発動対象を《{0}》状態にする", BuffRef),
         Sentence("DateLimit", "この効果は日本時間の日にちに「{0}」が付く日、{1}日{2}回まで適用可能", RuleAmount, RuleAmount, RuleAmount),
         Sentence("RollCheapestMaterialDiscount", "{0}のダイスロールを行い、{1}なら《{2}》による消費リソースの内、最も価値の低い素材を×{3}削減する事が出来る", Formula, RuleAmount, Label, RuleAmount),
-        Sentence("ThreeStateStacksForItem", "自身は戦闘開始時に《{0}》×{1}を消費して《{2}, {3}, {4}》スタックをそれぞれ{5}得ても良い", Label, RuleAmount, StateRef, StateRef, StateRef, Formula),
-        Sentence("GainCategoryStatePermanently", "永続的に自身はカテゴリーに応じた《{0}》状態になる", StateRef),
-        Sentence("ReplaceCategoryState", "*自身に別名の〈{0}〉が付与された時、前の状態を解除して、武器パッシブのあらゆる数値を×{1}倍しても良い", Label, RuleFactor),
+        Sentence("ThreeBuffStacksForItem", "自身は戦闘開始時に《{0}》×{1}を消費して《{2}, {3}, {4}》スタックをそれぞれ{5}得ても良い", Label, RuleAmount, BuffRef, BuffRef, BuffRef, Formula),
+        Sentence("GainCategoryBuffPermanently", "永続的に自身はカテゴリーに応じた《{0}》状態になる", BuffRef),
+        Sentence("ReplaceCategoryBuff", "*自身に別名の〈{0}〉が付与された時、前の状態を解除して、武器パッシブのあらゆる数値を×{1}倍しても良い", Label, RuleFactor),
         Sentence("ThreeSkillFreeCost", "戦闘中{0}度だけ《{1}》, 《{2}》, 《{3}》による消費{4}を{5}にしても良い", RuleAmount, Label, Label, Label, Resource, RuleAmount),
         Sentence("DamageElementPowerFactor", "自身の{0}属性威力による被ダメージは×{1}倍される", Label, RuleFactor),
         Sentence("CostDiscountMilestones", "戦闘中、あるいはその場のスキル使用時（宿泊や採取など、エリアの機能を使用した場合回数はリセット）[{0}]による行為判定を連続で成功するたびに、{1}回連続で消費{2}{3}→{4}回連続で消費{5}{6}→{7}回連続で消費{8}{9}、と{10}回復量が上昇してゆく。（最大消費{11}{12}まで）", Stat, RuleAmount, Resource, Delta, RuleAmount, Resource, Delta, RuleAmount, Resource, Delta, Resource, Resource, Delta),
@@ -232,8 +232,8 @@ internal static partial class CommonEffectTextCodec
         Sentence("NextElementalBonus", "このターンの次の{0}回[{1}]よる属性威力は{2}倍される", RuleAmount, Stat, RuleFactor),
         Sentence("DamageFactor", "与ダメージは×{0}倍される", RuleFactor),
         Sentence("OverrideWeaponPower", "武器威力は{0}として扱われる", Formula),
-        Sentence("StateOutgoingResourceDamage", "自身の与{0}ダメージは×{1}倍される", Resource, RuleFactor),
-        Sentence("StateDamageScale", "自身の状態による被ダメージは×{0}倍される", RuleFactor),
+        Sentence("BuffOutgoingResourceDamage", "自身の与{0}ダメージは×{1}倍される", Resource, RuleFactor),
+        Sentence("BuffDamageScale", "自身の状態による被ダメージは×{0}倍される", RuleFactor),
         Sentence("OwnDefenseScale", "自身の防御点は×{0}倍される", RuleFactor),
         Sentence("DefenseScale", "自身の防御点は×{0}倍して扱われる", RuleFactor),
         Sentence("WeaponStrengthPerStack", "この武器による威力は×{0}倍される", Formula),
@@ -241,33 +241,33 @@ internal static partial class CommonEffectTextCodec
         Sentence("SelfStatDecrease", "自身の{0}は{1}減少する", Stat, Delta),
         Sentence("StatStackResult", "自身の行為判定の達成値は+{0}加算される", Formula),
         Sentence("OwnStatScale", "自身の[{0}]による達成値はは×{1}倍される", Stat, Formula),
-        Sentence("ApplyTargetState", "対象に《{0}》状態を付与する", StateRef),
-        Sentence("SetTargetState", "対象を《{0}》状態にする", StateRef),
-        Sentence("GiveTargetState", "対象に《{0}》を付与する", StateRef),
-        Sentence("AddTargetTagStack", "対象に《{0}》を{1}スタック付与する", StateRef, RuleAmount),
-        Sentence("GiveTargetTimedState", "対象に《{0}》状態を{1}ターン付与する", StateRef, RuleAmount),
-        Sentence("ApplyTargetTimedState", "対象に{0}ターンの間《{1}》を付与する", RuleAmount, StateRef),
-        Sentence("SetTargetTimedState", "対象を{0}ターンの間《{1}》状態にする", RuleAmount, StateRef),
-        Sentence("TargetEntersTimedState", "対象は{0}ターンの間《{1}》状態となる", RuleAmount, StateRef),
-        Sentence("TargetGainsStacks", "対象に《{0}》スタックを{1}付与する", StateRef, Formula),
-        Sentence("OptionalBonusState", "追加で《{0}》状態を付与する", StateRef),
-        Sentence("OwnState", "自身は《{0}》状態になる", StateRef),
-        Sentence("OwnTimedState", "自身は{0}ターンの間《{1}》状態になる", RuleAmount, StateRef),
-        Sentence("OwnPermanentState", "永続的に《{0}》状態になる", StateRef),
-        Sentence("GainStack", "《{0}》スタックを{1}得る", StateRef, Formula),
-        Sentence("OptionalExtraStacks", "追加で《{0}》スタック{1}つ得ても良い", StateRef, RuleAmount),
-        Sentence("ExtraStacksForSkill", "《{0}》スタックを追加で{1}獲得する", StateRef, Formula),
-        Sentence("PermanentStackLimit", "永続的に《{0}》スタックを{1}得る。（最大{2}スタックまで）", StateRef, RuleAmount, RuleAmount),
-        Sentence("PermanentStacks", "《{0}》スタックを永続的に{1}得る", StateRef, RuleAmount),
-        Sentence("NoState", "自身は《{0}》状態を無効にできる", StateRef),
-        Sentence("ResetStateStacks", "《{0}》スタックは{1}になる", StateRef, RuleAmount),
+        Sentence("ApplyTargetBuff", "対象に《{0}》状態を付与する", BuffRef),
+        Sentence("SetTargetBuff", "対象を《{0}》状態にする", BuffRef),
+        Sentence("GiveTargetBuff", "対象に《{0}》を付与する", BuffRef),
+        Sentence("AddTargetTagStack", "対象に《{0}》を{1}スタック付与する", BuffRef, RuleAmount),
+        Sentence("GiveTargetTimedBuff", "対象に《{0}》状態を{1}ターン付与する", BuffRef, RuleAmount),
+        Sentence("ApplyTargetTimedBuff", "対象に{0}ターンの間《{1}》を付与する", RuleAmount, BuffRef),
+        Sentence("SetTargetTimedBuff", "対象を{0}ターンの間《{1}》状態にする", RuleAmount, BuffRef),
+        Sentence("TargetEntersTimedBuff", "対象は{0}ターンの間《{1}》状態となる", RuleAmount, BuffRef),
+        Sentence("TargetGainsStacks", "対象に《{0}》スタックを{1}付与する", BuffRef, Formula),
+        Sentence("OptionalBonusBuff", "追加で《{0}》状態を付与する", BuffRef),
+        Sentence("OwnBuff", "自身は《{0}》状態になる", BuffRef),
+        Sentence("OwnTimedBuff", "自身は{0}ターンの間《{1}》状態になる", RuleAmount, BuffRef),
+        Sentence("OwnPermanentBuff", "永続的に《{0}》状態になる", BuffRef),
+        Sentence("GainStack", "《{0}》スタックを{1}得る", BuffRef, Formula),
+        Sentence("OptionalExtraStacks", "追加で《{0}》スタック{1}つ得ても良い", BuffRef, RuleAmount),
+        Sentence("ExtraStacksForSkill", "《{0}》スタックを追加で{1}獲得する", BuffRef, Formula),
+        Sentence("PermanentStackLimit", "永続的に《{0}》スタックを{1}得る。（最大{2}スタックまで）", BuffRef, RuleAmount, RuleAmount),
+        Sentence("PermanentStacks", "《{0}》スタックを永続的に{1}得る", BuffRef, RuleAmount),
+        Sentence("NoBuff", "自身は《{0}》状態を無効にできる", BuffRef),
+        Sentence("ResetBuffStacks", "《{0}》スタックは{1}になる", BuffRef, RuleAmount),
         Sentence("CancelLowResult", "達成値が{0}以下ならそれを無効にする", RuleAmount),
-        Sentence("PreventStateRemoval", "自身は《{0}》に解除効果を受ける事が出来ない", StateRef),
-        Sentence("PreventLeaveState", "自身は《{0}》状態を解除する事は出来ない", StateRef),
+        Sentence("PreventBuffRemoval", "自身は《{0}》に解除効果を受ける事が出来ない", BuffRef),
+        Sentence("PreventLeaveBuff", "自身は《{0}》状態を解除する事は出来ない", BuffRef),
         Sentence("MayDispelCategory", "対象の〈{0}〉状態を一つ選択して解除しても良い", Label),
         Sentence("FreeHands", "両手は素手として扱われる"),
         Sentence("OptionalUnarmedWeapon", "この武器は素手として扱っても良い"),
-        Sentence("AreaEnvironment", "このエリアは常に環境《{0}》として扱われる", StateRef),
+        Sentence("AreaEnvironment", "このエリアは常に環境《{0}》として扱われる", BuffRef),
         Sentence("ModifyAreaCheckTarget", "このエリアのキャラクターの[{0}]による目標値は×{1}倍される", Stat, RuleFactor),
         Sentence("AddCarriedCount", "所持出来る〈{0}〉の個数が+{1}増加する", Label, RuleAmount),
         Sentence("AddCarriedArrows", "所持出来る〈{0}〉の本数が+{1}増加する", Label, RuleAmount),
@@ -289,13 +289,13 @@ internal static partial class CommonEffectTextCodec
         Sentence("DefenseReductionFactor", "この武器攻撃に対する〈{0}〉の被ダメージ軽減量は×{1}倍される", Label, RuleFactor),
         Sentence("SanDamageReplacement", "代りにSANダメージを与える"),
         Sentence("CannotReduceDamage", "この効果による被ダメージは軽減する事は出来ない"),
-        Sentence("IgnoresStateNegation", "この武器による〈{0}〉は《{1}》状態に効果を無効にされない", Label, Label),
+        Sentence("IgnoresBuffNegation", "この武器による〈{0}〉は《{1}》状態に効果を無効にされない", Label, Label),
         Sentence("PowerAgainstCategory", "この武器による〈{0}〉は〈{1}〉に対して威力が×{2}倍される", Label, Label, RuleFactor),
         Sentence("FirstBattleField", "自身はエリアに〈{0}〉が含まれない戦闘エリアへ移動する事が出来ない", Label),
         Sentence("RestrictedUnequipWeekday", "この装備は現実時間の{0}曜日にしか解除が出来ない", Label),
         Sentence("ResourceRecoveryEndCombat", "終了時に{0}を{1}回復しても良い", Resource, Formula),
-        Sentence("ApplyEquipmentHitState", "この武器によって自身と同じ接近グループの対象にダメージを与えると《{0}》状態を付与する", StateRef),
-        Sentence("WeaponTagHitState", "この武器による攻撃対象が〈{0}〉なら《{1}》を{2}ターン付与する", Label, StateRef, RuleAmount),
+        Sentence("ApplyEquipmentHitBuff", "この武器によって自身と同じ接近グループの対象にダメージを与えると《{0}》状態を付与する", BuffRef),
+        Sentence("WeaponTagHitBuff", "この武器による攻撃対象が〈{0}〉なら《{1}》を{2}ターン付与する", Label, BuffRef, RuleAmount),
         Sentence("RestoreOnDamage", "さらに対象の{0}を{1}回復させても良い", Resource, Formula),
         Sentence("TargetHealingDealsDamage", "その回復量の{0}倍のダメージを与える", RuleFactor),
         Sentence("HealLessAndPay", "その回復量は×{0}倍され、{1}を{2}失う", RuleFactor, Resource, RuleAmount),
@@ -303,9 +303,9 @@ internal static partial class CommonEffectTextCodec
         Sentence("NullifyTraits", "自身の特性による効果は無効になる"),
         Sentence("DisableAllActions", "眠りに落ちて一切の行動ができなくなります"),
         Sentence("RecoverResourceOnTurn", "ターン開始時{0}が+{1}追加される", Resource, RuleAmount),
-        Sentence("StateActionPower", "自身の〈{0}〉による威力は×{1}倍される", Label, RuleFactor),
-        Sentence("StateDualCategoryPower", "自身の〈{0}〉かつ〈{1}〉の威力は{2}倍される", Label, Label, RuleFactor),
-        Sentence("StateResourceCost", "自身の〈{0}〉による{1}の消費は{2}になる", Label, Resource, RuleAmount),
+        Sentence("BuffActionPower", "自身の〈{0}〉による威力は×{1}倍される", Label, RuleFactor),
+        Sentence("BuffDualCategoryPower", "自身の〈{0}〉かつ〈{1}〉の威力は{2}倍される", Label, Label, RuleFactor),
+        Sentence("BuffResourceCost", "自身の〈{0}〉による{1}の消費は{2}になる", Label, Resource, RuleAmount),
         Sentence("SpendStackForDiscount", "スタックを{0}消費する事で〈{1}〉による{2}を{3}軽減する事が出来る", RuleAmount, Label, Resource, RuleAmount),
         Sentence("MinimumStacks", "※スタックは{0}を下回らない", RuleAmount),
         Sentence("ExpireAfterApplication", "*効果適用後この効果は解除される"),
@@ -313,12 +313,12 @@ internal static partial class CommonEffectTextCodec
         Sentence("PassThroughArmor", "自身の〈{0}〉によるダメージは防御点を{1}無視する", Label, RuleAmount),
         Sentence("OnEquipHpChange", "装備時{0}が{1}減少する", Resource, RuleAmount),
         Sentence("AddGatheringRoll", "自身は《{0}》によって採取を行う際、達成値を+{1}しても良い", Label, RuleAmount),
-        Sentence("IgnoreInjuryState", "自身は重症ロールによる《{0}》を無効にする", Label),
-        Sentence("ModifyStateStackLoss", "自身に付与された《{0}》スタックの減少量は{1}倍される", StateRef, RuleFactor),
+        Sentence("IgnoreInjuryBuff", "自身は重症ロールによる《{0}》を無効にする", Label),
+        Sentence("ModifyBuffStackLoss", "自身に付与された《{0}》スタックの減少量は{1}倍される", BuffRef, RuleFactor),
         Sentence("AreaEncounterProgress", "自身の{0}エンカウントによる進行ロールの達成値は×{1}倍される", Label, RuleFactor),
         Sentence("ProgressRoll", "進行ロールによる達成値は×{0}倍される", RuleFactor),
         Sentence("TargetReductionCost", "この効果を解除する対象は{0}を追加で{1}払う必要がある", Resource, RuleAmount),
-        Sentence("SetRollOutcome", "発動ロールは{0}となる", StateRef),
+        Sentence("SetRollOutcome", "発動ロールは{0}となる", BuffRef),
         Sentence("DoubleCriticalEffect", "アクティブ効果のクリティカル効果を二重に受けることができる"),
         Sentence("ReduceMaxHpByPower", "威力と同値の対象の最大体力を減少させる"),
         Sentence("DamageSelfUnreducibleTurn", "自身は毎ターン開始時{0}のダメージを受ける。この効果によるダメージは軽減も無効化もされない", Formula),
@@ -333,13 +333,13 @@ internal static partial class CommonEffectTextCodec
         Sentence("ResourceCostSet", "自身の《{0}》による消費{1}は{2}になる", Label, Resource, RuleAmount),
         Sentence("NamedResourceCost", "自身の《{0}》及び《{1}》の消費{2}は{3}される", Label, Label, Resource, Delta),
         Sentence("OnSkillConsumeNamed", "自身が《{0}》を宣言する時、《{1}》の消費量は×{2}倍される", Label, Label, RuleFactor),
-        Sentence("DurabilityStack", "自身の耐久ロールの度に永続的に《{0}》スタックを{1}得る", StateRef, Formula),
-        Sentence("CombatTurnGainStack", "自身は戦闘開始時に《{0}》×{1}を消費して《{2}》スタックを{3}得ても良い", Label, RuleAmount, StateRef, RuleAmount),
-        Sentence("NextActivationStacks", "自身は《{0}》スタックを{1}分増減する", StateRef, Formula),
-        Sentence("ActivationTargetStacks", "対象に《{0}》スタックを{1}分増減する", StateRef, Formula),
-        Sentence("StackCostOnReference", "この武器威力が参照されるとき《{0}》スタックは{1}減少する", StateRef, RuleAmount),
+        Sentence("DurabilityStack", "自身の耐久ロールの度に永続的に《{0}》スタックを{1}得る", BuffRef, Formula),
+        Sentence("CombatTurnGainStack", "自身は戦闘開始時に《{0}》×{1}を消費して《{2}》スタックを{3}得ても良い", Label, RuleAmount, BuffRef, RuleAmount),
+        Sentence("NextActivationStacks", "自身は《{0}》スタックを{1}分増減する", BuffRef, Formula),
+        Sentence("ActivationTargetStacks", "対象に《{0}》スタックを{1}分増減する", BuffRef, Formula),
+        Sentence("StackCostOnReference", "この武器威力が参照されるとき《{0}》スタックは{1}減少する", BuffRef, RuleAmount),
         Sentence("AfterStackUse", "適用後スタックは{0}される", Delta),
-        Sentence("ResourceOnStandby", "自身のはスタンバイフェーズ《{0}》スタックを{1}得る", StateRef, Formula),
+        Sentence("ResourceOnStandby", "自身のはスタンバイフェーズ《{0}》スタックを{1}得る", BuffRef, Formula),
         Sentence("EquipSingleStat", "{0}{1}", Stat, Delta),
         Sentence("SpecialCounterTarget", "カウンター効果の発動ロールの目標値は{0}される", Delta),
         Sentence("LimitPeakRoll", "発動ロールを除く、{0}を含むダイスロールの結果を+{1}加算しても良い", Stat, RuleAmount),
@@ -392,25 +392,25 @@ internal static partial class CommonEffectTextCodec
         return false;
     }
 
-    // Standalone state changes carry the same operands as changes in skill text.
+    // Standalone buff changes carry the same operands as changes in skill text.
     // A triggered operation retains its trigger arguments and continuation scope.
     private static EffectContent UnconditionalContent(string operation, string[] values)
     {
         switch (operation)
         {
-            case "OwnState": return Effect(EffectContentType.ApplyState, "Self", values[0]);
-            case "OwnTimedState": return Effect(EffectContentType.ApplyState, "Self", values[1], values[0]);
-            case "ApplyTargetState":
-            case "SetTargetState":
-            case "GiveTargetState": return Effect(EffectContentType.ApplyState, "Target", values[0]);
-            case "GiveTargetTimedState": return Effect(EffectContentType.ApplyState, "Target", values[0], values[1]);
-            case "ApplyTargetTimedState":
-            case "SetTargetTimedState":
-            case "TargetEntersTimedState": return Effect(EffectContentType.ApplyState, "Target", values[1], values[0]);
+            case "OwnBuff": return Effect(EffectContentType.ApplyBuff, "Self", values[0]);
+            case "OwnTimedBuff": return Effect(EffectContentType.ApplyBuff, "Self", values[1], values[0]);
+            case "ApplyTargetBuff":
+            case "SetTargetBuff":
+            case "GiveTargetBuff": return Effect(EffectContentType.ApplyBuff, "Target", values[0]);
+            case "GiveTargetTimedBuff": return Effect(EffectContentType.ApplyBuff, "Target", values[0], values[1]);
+            case "ApplyTargetTimedBuff":
+            case "SetTargetTimedBuff":
+            case "TargetEntersTimedBuff": return Effect(EffectContentType.ApplyBuff, "Target", values[1], values[0]);
             case "GainStack": return Effect(EffectContentType.GainStack, "Self", values[0], values[1]);
             case "AddTargetTagStack":
             case "TargetGainsStacks": return Effect(EffectContentType.GainStack, "Target", values[0], values[1]);
-            case "StateRollMultiplier": return Effect(EffectContentType.StatRollFactorForAction, values);
+            case "BuffRollMultiplier": return Effect(EffectContentType.StatRollFactorForAction, values);
             case "StatRollFactor": return Effect(EffectContentType.CheckByAbilityFactor, values);
             case "OwnDefenseScale": return Effect(EffectContentType.ModifyStat, "Self", "防御点", "Multiply", values[0]);
             default: return null;
@@ -435,14 +435,14 @@ internal static partial class CommonEffectTextCodec
             operation.Write(p.Skip(2 + trigger.ParameterCount).ToList()) + "。";
     }
 
-    internal static IEnumerable<string> ReferencedRuleStates(EffectContent effect)
+    internal static IEnumerable<string> ReferencedRuleBuffs(EffectContent effect)
     {
         if (effect.Type != EffectContentType.ConditionalRule) yield break;
         var args = effect.Parameters;
         int offset = 2;
         foreach (var key in args.Take(2))
         {
-            if (StateArgumentIndexes.TryGetValue(key, out var indices))
+            if (BuffArgumentIndexes.TryGetValue(key, out var indices))
                 foreach (var index in indices) yield return args[offset + index];
             if (TriggersByKey.TryGetValue(key, out var trigger)) offset += trigger.ParameterCount;
         }

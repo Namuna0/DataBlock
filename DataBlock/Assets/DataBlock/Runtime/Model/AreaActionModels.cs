@@ -27,7 +27,7 @@ public enum AreaActionEntryType
     /// <summary>エリアでの移動・進行・環境に固有のルールと引数を指定する。</summary>
     AreaRule,
     /// <summary>共通の状態定義をここで記述する。</summary>
-    State,
+    Buff,
     /// <summary>一連の商品やサービスに付けた小見出しを示す。</summary>
     Subheading,
     /// <summary>エリア内で定義された行動などの分類を示す。</summary>

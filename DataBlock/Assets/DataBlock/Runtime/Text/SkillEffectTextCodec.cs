@@ -120,11 +120,11 @@ public static partial class SkillTextConverter
         }
         if (type == EffectType.Passive && statement.TrimEnd('。') == "自身への状態付与を無効にする")
             statement = "自身の状態を無効にする。";
-        var categoryStates = M(statement, @"^〈([^〉]+)〉は直ちに《([^》]+)》かつ《([^》]+)》状態となる。?$");
-        if (type == EffectType.Passive && categoryStates.Success)
+        var categoryBuffs = M(statement, @"^〈([^〉]+)〉は直ちに《([^》]+)》かつ《([^》]+)》状態となる。?$");
+        if (type == EffectType.Passive && categoryBuffs.Success)
         {
-            foreach (var state in new[] { categoryStates.Groups[2].Value, categoryStates.Groups[3].Value })
-                AddSkillEffect(skill, type, Content(EffectContentType.ApplyImmediateStateToCategory, categoryStates.Groups[1].Value, state));
+            foreach (var buff in new[] { categoryBuffs.Groups[2].Value, categoryBuffs.Groups[3].Value })
+                AddSkillEffect(skill, type, Content(EffectContentType.ApplyImmediateBuffToCategory, categoryBuffs.Groups[1].Value, buff));
             return;
         }
         var pair = M(statement, @"^対象を《([^》]+)》(?:かつ|と)《([^》]+)》状態にする。?$");
@@ -208,7 +208,7 @@ public static partial class SkillTextConverter
                 spike = M(body, @"^自身が《([^》]+)》状態の時[、,]\s*(?:(?:このアクティブ効果による)?スキル値は)?(.+?)に変化する。?$");
                 if (spike.Success)
                 {
-                    AddOverride(skill.Overrides, type, On(Trigger(TriggerTiming.SkillValue, Condition(ConditionType.OwnState, spike.Groups[1].Value))), Change(EffectContentType.SetSkillValue, spike.Groups[2].Value));
+                    AddOverride(skill.Overrides, type, On(Trigger(TriggerTiming.SkillValue, Condition(ConditionType.OwnBuff, spike.Groups[1].Value))), Change(EffectContentType.SetSkillValue, spike.Groups[2].Value));
                     continue;
                 }
                 spike = M(body, @"^この(?:アクティブ|カウンター)効果による軽減は(.+?)に変化する。?$");
@@ -251,7 +251,7 @@ public static partial class SkillTextConverter
             Match conditional = M(body, @"^この攻撃で(自身|対象|付与者)を《([^》]+)》状態にした時[、,]\s*(.+)$");
             if (conditional.Success)
             {
-                triggers.Add(Trigger(TriggerTiming.AfterWeaponAttack, Condition(ConditionType.AttackAppliedState, ActorKey(conditional.Groups[1].Value), conditional.Groups[2].Value)));
+                triggers.Add(Trigger(TriggerTiming.AfterWeaponAttack, Condition(ConditionType.AttackAppliedBuff, ActorKey(conditional.Groups[1].Value), conditional.Groups[2].Value)));
                 body = conditional.Groups[3].Value;
             }
             Match risk = M(body, @"^(?:この宣言効果は)?戦闘中([0-9]+)(?:度だけ|回まで)[、,]\s*このスキルによって対象にダメージを与えられなかった場合[、,]\s*(.+)$");
@@ -308,9 +308,9 @@ public static partial class SkillTextConverter
             Condition(ConditionType.IsWeaponAttack),
             Condition(ConditionType.WeaponCategory, weapon)));
     }
-    private static List<TriggerDefinition> SkillValueWhenOwnState(string stateName)
+    private static List<TriggerDefinition> SkillValueWhenOwnBuff(string buffName)
     {
-        return On(Trigger(TriggerTiming.SkillValue, Condition(ConditionType.OwnState, stateName)));
+        return On(Trigger(TriggerTiming.SkillValue, Condition(ConditionType.OwnBuff, buffName)));
     }
     private static bool ReadSkillOverride(SkillBody skill, EffectType type, string body)
     {
@@ -338,7 +338,7 @@ public static partial class SkillTextConverter
         if (m.Success)
         {
             if (type != EffectType.Active) throw new InvalidOperationException("条件付きスキル値変更はアクティブ効果に指定してください。");
-            AddOverride(skill.Overrides, type, SkillValueWhenOwnState(m.Groups[1].Value), Change(EffectContentType.SetSkillValue, m.Groups[2].Value)); return true;
+            AddOverride(skill.Overrides, type, SkillValueWhenOwnBuff(m.Groups[1].Value), Change(EffectContentType.SetSkillValue, m.Groups[2].Value)); return true;
         }
         m = M(body, @"^([A-Z]+)の消費(?:が|は)(.+?)になる。?$");
         if (m.Success) { AddOverride(skill.Overrides, type, NoTriggers(), Change(EffectContentType.SetResourceCost, m.Groups[1].Value, m.Groups[2].Value)); return true; }
@@ -349,7 +349,7 @@ public static partial class SkillTextConverter
             AddOverride(skill.Overrides, type, On(Trigger(TriggerTiming.AfterActivationRoll, Condition(ConditionType.RollSucceeded))), Change(EffectContentType.SetCritical, "True")); return true;
         }
         m = M(body, @"^(?:選択した)?状態の持続ターン(?:を|は)([+-]?.+?)(?:加算する|される)。?$");
-        if (m.Success) { AddOverride(skill.Overrides, type, NoTriggers(), Change(EffectContentType.AddStateDuration, "SelectedState", Signed(m.Groups[1].Value))); return true; }
+        if (m.Success) { AddOverride(skill.Overrides, type, NoTriggers(), Change(EffectContentType.AddBuffDuration, "SelectedBuff", Signed(m.Groups[1].Value))); return true; }
         m = M(body, @"^自身の消費([A-Z]+)(?:を|は)([+-].+?)(?:する事が出来る|される。?[（(]任意[）)])。?$");
         if (m.Success) { AddOverride(skill.Overrides, type, On(Trigger(TriggerTiming.ResourceCost)), Change(EffectContentType.AddResourceCost, "Self", m.Groups[1].Value, Signed(m.Groups[2].Value), "Optional")); return true; }
         m = M(body, @"^消費([A-Z]+)([+-].+?)。?$");
@@ -388,13 +388,13 @@ public static partial class SkillTextConverter
         m = M(s, @"^([A-Z]+)([0-9]+)回復。?$");
         if (m.Success) return Content(EffectContentType.RestoreResource, "Self", m.Groups[1].Value, m.Groups[2].Value);
         m = M(s, @"^(?:味方全体|味方キャラクター全員)は《([^》]+)》状態になる。?$");
-        if (m.Success) return Content(EffectContentType.ApplyState, "AllAllies", m.Groups[1].Value);
+        if (m.Success) return Content(EffectContentType.ApplyBuff, "AllAllies", m.Groups[1].Value);
         m = M(s, @"^自身を除くすべての敵キャラクターは\s*(?:([0-9]+)ターンの間)?《([^》]+)》状態(?:になる|となる)。?$");
-        if (m.Success) return m.Groups[1].Success ? Content(EffectContentType.ApplyState, "AllEnemiesExceptSelf", m.Groups[2].Value, m.Groups[1].Value) : Content(EffectContentType.ApplyState, "AllEnemiesExceptSelf", m.Groups[2].Value);
+        if (m.Success) return m.Groups[1].Success ? Content(EffectContentType.ApplyBuff, "AllEnemiesExceptSelf", m.Groups[2].Value, m.Groups[1].Value) : Content(EffectContentType.ApplyBuff, "AllEnemiesExceptSelf", m.Groups[2].Value);
         m = M(s, @"^(自身|対象|付与者)(?:へ|に|を)(?:([0-9]+)ターンの間)?《([^》]+)》(?>状態を付与する|状態にする|にする)。?$");
-        if (m.Success) return m.Groups[2].Success ? Content(EffectContentType.ApplyState, ActorKey(m.Groups[1].Value), m.Groups[3].Value, m.Groups[2].Value) : Content(EffectContentType.ApplyState, ActorKey(m.Groups[1].Value), m.Groups[3].Value);
+        if (m.Success) return m.Groups[2].Success ? Content(EffectContentType.ApplyBuff, ActorKey(m.Groups[1].Value), m.Groups[3].Value, m.Groups[2].Value) : Content(EffectContentType.ApplyBuff, ActorKey(m.Groups[1].Value), m.Groups[3].Value);
         m = M(s, @"^(自身|対象|付与者)は\s*(?:([0-9]+)ターンの間)?《([^》]+)》状態(?:になる|となる)。?$");
-        if (m.Success) return m.Groups[2].Success ? Content(EffectContentType.ApplyState, ActorKey(m.Groups[1].Value), m.Groups[3].Value, m.Groups[2].Value) : Content(EffectContentType.ApplyState, ActorKey(m.Groups[1].Value), m.Groups[3].Value);
+        if (m.Success) return m.Groups[2].Success ? Content(EffectContentType.ApplyBuff, ActorKey(m.Groups[1].Value), m.Groups[3].Value, m.Groups[2].Value) : Content(EffectContentType.ApplyBuff, ActorKey(m.Groups[1].Value), m.Groups[3].Value);
         m = M(s, @"^([A-Z]+)-(.+?)。?$");
         if (m.Success) return Content(EffectContentType.ConsumeResource, "Self", m.Groups[1].Value, m.Groups[2].Value);
         m = M(s, @"^(自身|対象|付与者)は([A-Z]+)を(.+?)消費する。?$");
@@ -402,11 +402,11 @@ public static partial class SkillTextConverter
         m = M(s, @"^自身と対象は同じ接近グループの((?:《[^》]+》)(?:と《[^》]+》)*)状態になる。?$");
         if (m.Success) return Content(EffectContentType.JoinMeleeGroup, new[] { "Self", "Target" }.Concat(AllMatches(m.Groups[1].Value, @"《([^》]+)》").Cast<Match>().Select(x => x.Groups[1].Value)).ToArray());
         m = M(s, @"^(自身|対象|付与者)は同じ接近グループの《([^》]+)》状態になる。?$");
-        if (m.Success) return Content(EffectContentType.ApplyStateInMeleeGroup, ActorKey(m.Groups[1].Value), m.Groups[2].Value);
+        if (m.Success) return Content(EffectContentType.ApplyBuffInMeleeGroup, ActorKey(m.Groups[1].Value), m.Groups[2].Value);
         m = M(s, @"^(対象|《([^》]+)》状態の全ての対象)をスキル値(.+?)の武器威力\+(.+?)の(.*?)属性威力で攻撃する。?$");
         if (m.Success)
         {
-            string target = m.Groups[2].Success ? StateTarget(m.Groups[2].Value) : "Target";
+            string target = m.Groups[2].Success ? BuffTarget(m.Groups[2].Value) : "Target";
             string[] elements = Split(m.Groups[5].Value, "かつ").ToArray();
             // No explicit element means the text only specifies an attribute formula.
             return Content(EffectContentType.SkillAttack, new[] { target, "ElementalWeapon", m.Groups[3].Value, m.Groups[4].Value }.Concat(elements).ToArray());
@@ -426,7 +426,7 @@ public static partial class SkillTextConverter
         m = M(s, @"^(自身|対象|付与者)(?:1体)?(?:を|へ)(.+?)の威力で攻撃する。?$");
         if (m.Success) return Content(EffectContentType.SkillAttack, ActorKey(m.Groups[1].Value), m.Groups[2].Value);
         m = M(s, @"^自身に付与されている〈([^〉]+)〉の効果を無視して、(対象|自身|付与者)を(.+?)の威力で攻撃する。?$");
-        if (m.Success) return Content(EffectContentType.SkillAttack, ActorKey(m.Groups[2].Value), "IgnoreOwnStateCategory", m.Groups[1].Value, m.Groups[3].Value);
+        if (m.Success) return Content(EffectContentType.SkillAttack, ActorKey(m.Groups[2].Value), "IgnoreOwnBuffCategory", m.Groups[1].Value, m.Groups[3].Value);
         m = M(s, @"^ターン中に発動した[、,]\s*全てのバフによる効果を([0-9]+)回まで適用しなおす。?$");
         if (m.Success) return Content(EffectContentType.ReapplyEffects, "Turn", "バフ", "All", m.Groups[1].Value);
         m = M(s, @"^このエリアの採取を([0-9]+)回追加で行うことができる。?$");
@@ -532,9 +532,9 @@ public static partial class SkillTextConverter
                 string amount = percentRecovery.Success ? "最大値の" + percentRecovery.Groups[1].Value + "%" : p[2];
                 string recipient = p[0] == "AllAllies" ? "味方キャラクター全員の" : Actor(p[0]) + "は";
                 return recipient + p[1] + "を" + amount + "回復する。";
-            case EffectContentType.ApplyState:
-                p = VariableArgs(content.Parameters, 2, "ApplyState");
-                if (p.Length > 3) throw new InvalidOperationException("ApplyStateは対象・状態名・ターン数（任意）の2～3個です。");
+            case EffectContentType.ApplyBuff:
+                p = VariableArgs(content.Parameters, 2, "ApplyBuff");
+                if (p.Length > 3) throw new InvalidOperationException("ApplyBuffは対象・状態名・ターン数（任意）の2～3個です。");
                 if (p.Length == 3) Number(p[2], 1, "持続ターン");
                 return TargetText(p[0]) + "は" + (p.Length == 3 ? p[2] + "ターンの間" : "") + "《" + p[1] + "》状態になる。";
             case EffectContentType.ConsumeResource:
@@ -543,15 +543,15 @@ public static partial class SkillTextConverter
                 p = VariableArgs(content.Parameters, 3, "JoinMeleeGroup");
                 if (p[0] != "Self" || p[1] != "Target") throw new InvalidOperationException("今回の接近文型はSelf / Targetの組み合わせです。");
                 return "自身と対象は同じ接近グループの" + string.Join("と", p.Skip(2).Select(x => "《" + x + "》")) + "状態になる。";
-            case EffectContentType.ApplyStateInMeleeGroup:
-                p = Args(content.Parameters, 2, "ApplyStateInMeleeGroup"); return Actor(p[0]) + "は同じ接近グループの《" + p[1] + "》状態になる。";
+            case EffectContentType.ApplyBuffInMeleeGroup:
+                p = Args(content.Parameters, 2, "ApplyBuffInMeleeGroup"); return Actor(p[0]) + "は同じ接近グループの《" + p[1] + "》状態になる。";
             case EffectContentType.WeaponAttack:
                 p = AttackArgs(content);
                 return Actor(p[0]) + "を" + (p.Length >= 3 ? p[2] + "回連続で" : "") + "スキル値" + p[1] + "で武器攻撃する。" + (p.Length == 4 && p[3] == "PerHit" ? "防御点はそれぞれに適用される。" : "");
             case EffectContentType.SkillAttack:
                 p = VariableArgs(content.Parameters, 2, "SkillAttack");
                 if (p.Length == 2) return TargetText(p[0]) + "を" + p[1] + "の威力で攻撃する。";
-                if (p.Length == 4 && p[1] == "IgnoreOwnStateCategory")
+                if (p.Length == 4 && p[1] == "IgnoreOwnBuffCategory")
                     return "自身に付与されている〈" + p[2] + "〉の効果を無視して、" + Actor(p[0]) + "を" + p[3] + "の威力で攻撃する。";
                 if (p.Length >= 4 && p[1] == "ElementalWeapon")
                     return TargetText(p[0]) + "をスキル値" + p[2] + "の武器威力+" + p[3] + "の" + string.Join("かつ", p.Skip(4)) + "属性威力で攻撃する。";
@@ -610,9 +610,9 @@ public static partial class SkillTextConverter
             string[] p = Args(c.And[0].Parameters, 2, "RollResult"); Number(p[0], 1, "追加ロール番号"); RollRangeEnd(p[1]);
             return "追加ロール" + p[0] + "の出目が" + p[1] + "の時、";
         }
-        if (c.Or.Count == 0 && c.And.Count == 1 && c.And[0].Type == ConditionType.AttackAppliedState && type == EffectType.Active && t.Timing == TriggerTiming.AfterWeaponAttack)
+        if (c.Or.Count == 0 && c.And.Count == 1 && c.And[0].Type == ConditionType.AttackAppliedBuff && type == EffectType.Active && t.Timing == TriggerTiming.AfterWeaponAttack)
         {
-            string[] p = Args(c.And[0].Parameters, 2, "AttackAppliedState"); return "この攻撃で" + Actor(p[0]) + "を《" + p[1] + "》状態にした時、";
+            string[] p = Args(c.And[0].Parameters, 2, "AttackAppliedBuff"); return "この攻撃で" + Actor(p[0]) + "を《" + p[1] + "》状態にした時、";
         }
         if (type == EffectType.Declaration && t.Timing == TriggerTiming.AfterSkillResolution && c.Or.Count == 0 && c.And.Count == 2 && c.And[0].Type == ConditionType.BattleEffectLimit && c.And[1].Type == ConditionType.SkillDealtNoDamage)
         {
@@ -638,8 +638,8 @@ public static partial class SkillTextConverter
         if (timedAttack != null) return timedAttack;
         string equipmentItem = EquipmentAndItemModifierText(effect, content);
         if (equipmentItem != null) return equipmentItem;
-        string stateReference = StateReferenceModifierText(effect, content);
-        if (stateReference != null) return stateReference;
+        string buffReference = BuffReferenceModifierText(effect, content);
+        if (buffReference != null) return buffReference;
         string stackCategory = StackAndCategoryModifierText(effect, content);
         if (stackCategory != null) return stackCategory;
         string modifierRule = ModifierRuleOverrideText(skill, effect, content);
@@ -656,11 +656,11 @@ public static partial class SkillTextConverter
                 p = Args(content.Parameters, 1, "SetSkillValue");
                 if ((effect.Type == EffectType.SecondSpike || effect.Type == EffectType.ThirdSpike) && triggers.Count == 0)
                     return "このアクティブ効果によるスキル値は" + p[0] + "に変化する。";
-                if ((effect.Type == EffectType.Active || effect.Type == EffectType.SecondSpike || effect.Type == EffectType.ThirdSpike) && triggers.Count == 1 && triggers[0].Timing == TriggerTiming.SkillValue && triggers[0].Conditions.Or.Count == 0 && triggers[0].Conditions.And.Count == 1 && triggers[0].Conditions.And[0].Type == ConditionType.OwnState)
+                if ((effect.Type == EffectType.Active || effect.Type == EffectType.SecondSpike || effect.Type == EffectType.ThirdSpike) && triggers.Count == 1 && triggers[0].Timing == TriggerTiming.SkillValue && triggers[0].Conditions.Or.Count == 0 && triggers[0].Conditions.And.Count == 1 && triggers[0].Conditions.And[0].Type == ConditionType.OwnBuff)
                 {
-                    string state = Args(triggers[0].Conditions.And[0].Parameters, 1, "OwnState")[0];
-                    if (!Matches(triggers, SkillValueWhenOwnState(state).ToArray())) break;
-                    return "自身が《" + state + "》状態の時、" + (effect.Type == EffectType.Active ? "この" : "このアクティブ効果による") + "スキル値は" + p[0] + "に変化する。";
+                    string buff = Args(triggers[0].Conditions.And[0].Parameters, 1, "OwnBuff")[0];
+                    if (!Matches(triggers, SkillValueWhenOwnBuff(buff).ToArray())) break;
+                    return "自身が《" + buff + "》状態の時、" + (effect.Type == EffectType.Active ? "この" : "このアクティブ効果による") + "スキル値は" + p[0] + "に変化する。";
                 }
                 break;
             case EffectContentType.MultiplyPower:
@@ -685,8 +685,8 @@ public static partial class SkillTextConverter
                 p = Args(content.Parameters, 1, "SetCritical");
                 if (p[0] != "True" || !Matches(triggers, Trigger(TriggerTiming.AfterActivationRoll, Condition(ConditionType.RollSucceeded)))) break;
                 return "この攻撃の発動ロールに成功した時、クリティカルとして扱う。";
-            case EffectContentType.AddStateDuration:
-                p = Args(content.Parameters, 2, "AddStateDuration"); if (p[0] != "SelectedState" || triggers.Count != 0) break;
+            case EffectContentType.AddBuffDuration:
+                p = Args(content.Parameters, 2, "AddBuffDuration"); if (p[0] != "SelectedBuff" || triggers.Count != 0) break;
                 return "選択した状態の持続ターンは" + Signed(p[1]) + "される。";
             case EffectContentType.AddResourceCost:
                 p = Args(content.Parameters, 4, "AddResourceCost");

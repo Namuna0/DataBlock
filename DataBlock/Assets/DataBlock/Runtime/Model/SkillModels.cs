@@ -7,7 +7,7 @@ public class SkillTextData
 {
     public SkillDefinition Skill = new SkillDefinition();
     public List<SummonedEntityDefinition> Summons = new List<SummonedEntityDefinition>();
-    public List<StateDefinition> States = new List<StateDefinition>();
+    public List<BuffDefinition> Buffs = new List<BuffDefinition>();
 }
 // 子スキルはSkillBody。Choicesを持たないため、再帰的なネストはできません。
 [Serializable]

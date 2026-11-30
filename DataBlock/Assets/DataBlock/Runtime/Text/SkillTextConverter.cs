@@ -69,7 +69,7 @@ public static partial class SkillTextConverter
             default: throw new InvalidOperationException("人物を読み取れません：" + value);
         }
     }
-    private const string AllWithStatePrefix = "AllWithState:";
+    private const string AllWithBuffPrefix = "AllWithBuff:";
     private static bool IsActorTarget(string value) { return value == "Self" || value == "Target" || value == "Applier"; }
     private static string TargetText(string value)
     {
@@ -77,11 +77,11 @@ public static partial class SkillTextConverter
         if (value == "AllAllies") return "味方キャラクター全員";
         if (value == "AllBattleCharacters") return "戦闘中の敵と味方全てのキャラクター";
         if (value == "AllEnemiesExceptSelf") return "自身を除くすべての敵キャラクター";
-        if (value != null && value.StartsWith(AllWithStatePrefix, StringComparison.Ordinal))
-            return "《" + Need(value.Substring(AllWithStatePrefix.Length), "対象状態名") + "》状態の全ての対象";
+        if (value != null && value.StartsWith(AllWithBuffPrefix, StringComparison.Ordinal))
+            return "《" + Need(value.Substring(AllWithBuffPrefix.Length), "対象状態名") + "》状態の全ての対象";
         throw new InvalidOperationException("対象指定が不正です：" + value);
     }
-    private static string StateTarget(string stateName) { return AllWithStatePrefix + Need(stateName, "対象状態名"); }
+    private static string BuffTarget(string buffName) { return AllWithBuffPrefix + Need(buffName, "対象状態名"); }
     private static ConditionEntry Condition(ConditionType type, params string[] p) { return new ConditionEntry { Type = type, Parameters = p.ToList() }; }
     private static EffectContent Content(EffectContentType type, params string[] p) => CommonEffectTextCodec.Effect(type, p);
     private static TriggerDefinition Trigger(TriggerTiming timing, params ConditionEntry[] conditions)

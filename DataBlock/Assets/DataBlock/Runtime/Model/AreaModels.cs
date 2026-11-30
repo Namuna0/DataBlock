@@ -30,5 +30,5 @@ public sealed class AreaTextData
     public AreaDefinition Area = new AreaDefinition();
     // イベントと内包するスキルは、各出目からIDで参照する。
     public List<AreaEncounterEvent> Events = new List<AreaEncounterEvent>();
-    public List<StateDefinition> States = new List<StateDefinition>();
+    public List<BuffDefinition> Buffs = new List<BuffDefinition>();
 }

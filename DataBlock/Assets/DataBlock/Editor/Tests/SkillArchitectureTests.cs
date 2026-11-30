@@ -30,16 +30,16 @@ internal sealed class SkillArchitectureTests
     [TestCase("防御点[《強化》スタック]*3", "[《強化》スタック]*3")]
     [TestCase("防御点[生命B]×3", "[生命B]×3")]
     [TestCase("17の防御点", "17")]
-    public void DefenseGainUsesOneEffectAcrossSkillStateEquipmentAndItem(string amount, string formula)
+    public void DefenseGainUsesOneEffectAcrossSkillBuffEquipmentAndItem(string amount, string formula)
     {
         string sentence = "自身は" + amount + "を得る。";
         var skill = RoundTrip(Source("【パッシブ効果】" + sentence));
-        var state = RoundTrip(Source("【アクティブ効果】自身は《加護》状態になる。", "加護効果〈身体〉：" + sentence));
+        var buff = RoundTrip(Source("【アクティブ効果】自身は《加護》状態になる。", "加護効果〈身体〉：" + sentence));
         var item = ItemTextConverter.Parse("《護符》\n〈アイテム〉\n【レアリティ】Rare\n【パッシブ効果】" + sentence);
         var gear = EquipmentTextConverter.Parse("《盾》\n〈装備アイテム, 盾〉\n【レアリティ】Rare\n【サイズ】小\n【装備効果】" + sentence);
         Assert.That(ItemTextConverter.Normalize(ItemTextConverter.Build(item)), Is.EqualTo(ItemTextConverter.Build(item)));
         Assert.That(EquipmentTextConverter.Normalize(EquipmentTextConverter.Build(gear)), Is.EqualTo(EquipmentTextConverter.Build(gear)));
-        var effects = new[] { Contents(skill).Single(), state.States.Single().Effects.Single().Contents.Single(),
+        var effects = new[] { Contents(skill).Single(), buff.Buffs.Single().Effects.Single().Contents.Single(),
             Contents(item.Item.OwnSkills.Single()).Single(), gear.Equipment.EffectGroups.Single().Effects.Single() };
         foreach (var effect in effects)
         {
@@ -60,12 +60,12 @@ internal sealed class SkillArchitectureTests
     }
 
     [Test]
-    public void StateModifiersKeepTheirResourceAndActionCategories()
+    public void BuffModifiersKeepTheirResourceAndActionCategories()
     {
         var data = RoundTrip("《試験》\n【アクティブ効果】対象は3ターンの間《試験状態》状態になる。\n"
             + "試験状態効果〈マインド〉：自身がMPダメージを受ける時、そのMPダメージは×1.3倍される。\n"
             + "さらに自身の〈攻撃〉及び〈魔法〉による達成値は×0.8倍される。");
-        var modifiers = data.States.Single().Overrides.SelectMany(e => e.Contents).ToArray();
+        var modifiers = data.Buffs.Single().Overrides.SelectMany(e => e.Contents).ToArray();
         Assert.That(modifiers[0].Parameters, Is.EqualTo(new[] { "Self", "自身が受けるMPダメージ", "Multiply", "1.3" }));
         Assert.That(modifiers[1].Parameters, Is.EqualTo(new[] { "攻撃, 魔法", "0.8" }));
     }
@@ -107,7 +107,7 @@ internal sealed class SkillArchitectureTests
             "判定ロールの結果は必ず《試験結果》となる。",
             "この攻撃に対してのカウンター効果を宣言する場合、消費リソースのSPは+2される。"));
         var effects = Contents(data).ToArray();
-        Assert.That(effects[1].Type, Is.EqualTo(EffectContentType.SetRollOnInflictingState));
+        Assert.That(effects[1].Type, Is.EqualTo(EffectContentType.SetRollOnInflictingBuff));
         Assert.That(effects[1].Parameters, Is.EqualTo(new[] { "試験状態", "判定", "試験結果" }));
         Assert.That(effects[2].Type, Is.EqualTo(EffectContentType.ResponseResourceCostDelta));
         Assert.That(effects[2].Parameters, Is.EqualTo(new[] { "SP", "+2" }));
@@ -184,12 +184,12 @@ internal sealed class SkillArchitectureTests
         Assert.That(target.Triggers.Single().Conditions.And.Single(x => x.Type == ConditionType.CheckContext).Parameters, Is.EqualTo(new[] { "Activation" }));
         Assert.That(Overrides(data, EffectType.Passive).Single(x => x.Type == EffectContentType.AddResourceCost).Parameters,
             Is.EqualTo(new[] { "Self", "MP", "-1", "Automatic" }));
-        Assert.That(Contents(data).Single(x => x.Type == EffectContentType.CyclingStateStacks).Parameters,
+        Assert.That(Contents(data).Single(x => x.Type == EffectContentType.CyclingBuffStacks).Parameters,
             Is.EqualTo(new[] { "Self", "精霊魔法", "任意状態", "顕現", "1", "3", "ACT", "2", "0" }));
     }
 
     [Test]
-    public void SelectedSkillState_RemainsValidAfterSkillAndStateRenaming()
+    public void SelectedSkillBuff_RemainsValidAfterSkillAndBuffRenaming()
     {
         string source = Source(
             "【宣言条件】キャラクター1体のアクティブ効果を持つスキルを1つ選択して宣言可能。",
@@ -198,10 +198,10 @@ internal sealed class SkillArchitectureTests
             "任意封印効果：自身は指定されたスキルを宣言する事が出来なくなる。");
         var before = RoundTrip(source);
         var renamed = RoundTrip(source.Replace("任意技術", "別の技術").Replace("任意封印", "別の封印"));
-        Assert.That(Contents(before).Single().Type, Is.EqualTo(EffectContentType.ApplySelectedSkillState));
+        Assert.That(Contents(before).Single().Type, Is.EqualTo(EffectContentType.ApplySelectedSkillBuff));
         Assert.That(Contents(renamed).Single().Parameters, Is.EqualTo(new[] { "SelectedSkill", "別の封印", "2" }));
-        Assert.That(renamed.States.Single().Name, Is.EqualTo("別の封印"));
-        Assert.That(renamed.States.Single().Effects.Single().Contents.Single().Type, Is.EqualTo(EffectContentType.ProhibitSelectedSkill));
+        Assert.That(renamed.Buffs.Single().Name, Is.EqualTo("別の封印"));
+        Assert.That(renamed.Buffs.Single().Effects.Single().Contents.Single().Type, Is.EqualTo(EffectContentType.ProhibitSelectedSkill));
     }
 
     [Test]
@@ -218,7 +218,7 @@ internal sealed class SkillArchitectureTests
     }
 
     [Test]
-    public void AppliedStateDurationSpikes_PreserveStateIdentity()
+    public void AppliedBuffDurationSpikes_PreserveBuffIdentity()
     {
         var data = RoundTrip(Source(
             "【宣言条件】キャラクターを1体選択して宣言可能。",
@@ -227,7 +227,7 @@ internal sealed class SkillArchitectureTests
             "【セカンドスパイク】このアクティブ効果による《任意状態》付与は3ターンに変化する。",
             "【サードスパイク】このアクティブ効果による《任意状態》付与は4ターンに変化する。"));
         Assert.That(Contents(data).Single().Parameters, Is.EqualTo(new[] { "Target", "任意状態", "2" }));
-        Assert.That(Overrides(data, EffectType.SecondSpike).Single().Type, Is.EqualTo(EffectContentType.SetAppliedStateDuration));
+        Assert.That(Overrides(data, EffectType.SecondSpike).Single().Type, Is.EqualTo(EffectContentType.SetAppliedBuffDuration));
         Assert.That(Overrides(data, EffectType.SecondSpike).Single().Parameters, Is.EqualTo(new[] { "Target", "任意状態", "3" }));
         Assert.That(Overrides(data, EffectType.ThirdSpike).Single().Parameters, Is.EqualTo(new[] { "Target", "任意状態", "4" }));
     }
@@ -239,13 +239,13 @@ internal sealed class SkillArchitectureTests
             "【パッシブ効果】自身はSPが存在しない。",
             "自身は《任意状態》状態にならない。"));
         Assert.That(Contents(passive).Single(x => x.Type == EffectContentType.AbsentResource).Parameters, Is.EqualTo(new[] { "SP" }));
-        Assert.That(Contents(passive).Single(x => x.Type == EffectContentType.StateImmunity).Parameters, Is.EqualTo(new[] { "任意状態" }));
+        Assert.That(Contents(passive).Single(x => x.Type == EffectContentType.BuffImmunity).Parameters, Is.EqualTo(new[] { "任意状態" }));
         var attack = RoundTrip(Source(
             "【宣言条件】キャラクターを1体選択して宣言可能。",
             "【発動ロール】1d100*[筋力B] 目標値30",
             "【アクティブ効果】対象を50の威力で攻撃する。",
             "既に対象が《任意状態》状態の時、威力は×1.5倍される。"));
-        Assert.That(Overrides(attack, EffectType.Active).Single().Type, Is.EqualTo(EffectContentType.PowerAgainstState));
+        Assert.That(Overrides(attack, EffectType.Active).Single().Type, Is.EqualTo(EffectContentType.PowerAgainstBuff));
         Assert.That(Overrides(attack, EffectType.Active).Single().Parameters, Is.EqualTo(new[] { "任意状態", "1.5" }));
         attack.Skill.Effects.Clear();
         Assert.Throws<InvalidOperationException>(() => SkillTextConverter.Build(attack));
@@ -351,7 +351,7 @@ internal sealed class SkillArchitectureTests
     }
 
     [Test]
-    public void StateAttackTurnOwner_DistinguishesHolderFromApplier()
+    public void BuffAttackTurnOwner_DistinguishesHolderFromApplier()
     {
         string holderSource = Source(
             "【宣言条件】キャラクターを1体選択して宣言可能。",
@@ -359,25 +359,25 @@ internal sealed class SkillArchitectureTests
             "【アクティブ効果】対象へ2ターンの間《任意状態》状態を付与する。",
             "任意状態効果〈スネア〉：自身のターン開始時に対象を25の威力で攻撃する。");
         var holder = RoundTrip(holderSource);
-        var holderEffect = holder.States.Single().Effects.Single();
+        var holderEffect = holder.Buffs.Single().Effects.Single();
         Assert.That(holderEffect.Contents.Single().Type, Is.EqualTo(EffectContentType.SkillAttack));
         Assert.That(holderEffect.Contents.Single().Parameters, Is.EqualTo(new[] { "Target", "25" }));
         Assert.That(holderEffect.Triggers.Single().Timing, Is.EqualTo(TriggerTiming.TurnStart));
         Assert.That(holderEffect.Triggers.Single().Conditions.And.Single().Parameters, Is.EqualTo(new[] { "Self" }));
         var applier = RoundTrip(holderSource.Replace("自身のターン開始時に対象を25の威力で攻撃する。",
             "付与者のターン開始時に付与者がこの状態の対象を25の威力で攻撃する。（付与者の現在のステータスを参照）"));
-        Assert.That(applier.States.Single().Effects.Single().Contents.Single().Type, Is.EqualTo(EffectContentType.ApplierTurnAttack));
+        Assert.That(applier.Buffs.Single().Effects.Single().Contents.Single().Type, Is.EqualTo(EffectContentType.ApplierTurnAttack));
     }
 
     [TestCase("任意状態効果〈スネア〉：")]
     [TestCase("任意状態〈スネア〉：")]
-    public void StateHeaderNormalization_PreservesNameAndIsIdempotent(string header)
+    public void BuffHeaderNormalization_PreservesNameAndIsIdempotent(string header)
     {
         var data = RoundTrip(Source(
             "【発動ロール】自動成功",
             "【アクティブ効果】自身は2ターンの間《任意状態》状態になる。",
             header + "自身は自身のターン開始時に10のダメージを受ける。"));
-        Assert.That(data.States.Single().Name, Is.EqualTo("任意状態"));
+        Assert.That(data.Buffs.Single().Name, Is.EqualTo("任意状態"));
     }
 
     [Test]
@@ -426,7 +426,7 @@ internal sealed class SkillArchitectureTests
     private const string SharedStackDecay = "*このスタックは自身が〈攻撃〉を受けた時その威力分減少する。";
 
     [Test]
-    public void SharedStackChoices_PreserveModesFormulaAndSharedState()
+    public void SharedStackChoices_PreserveModesFormulaAndSharedBuff()
     {
         var data = RoundTrip(SharedStackFixture());
         Assert.That(data.Skill.Choices.Count, Is.EqualTo(2));
@@ -444,11 +444,11 @@ internal sealed class SkillArchitectureTests
             Assert.That(child.Effects.Single().Contents.Single().Parameters,
                 Is.EqualTo(new[] { "Self", "バリア", "[スキル値131の武器威力]*0.67" }));
         }
-        var state = data.States.Single();
-        Assert.That(state.Categories, Is.EqualTo(new[] { "顕現" }));
-        Assert.That(state.Overrides.Single().Contents.Single().Parameters,
+        var buff = data.Buffs.Single();
+        Assert.That(buff.Categories, Is.EqualTo(new[] { "顕現" }));
+        Assert.That(buff.Overrides.Single().Contents.Single().Parameters,
             Is.EqualTo(new[] { "Self", "防御点", "Add", "+[スタック]*1/1" }));
-        var decay = state.Effects.Single();
+        var decay = buff.Effects.Single();
         Assert.That(decay.Triggers.Single().Timing, Is.EqualTo(TriggerTiming.ActionReceived));
         Assert.That(decay.Triggers.Single().Conditions.And.Select(x => x.Parameters.Single()),
             Is.EqualTo(new[] { "Self", "攻撃" }));
@@ -463,10 +463,10 @@ internal sealed class SkillArchitectureTests
             .Replace("バリア", "別の状態").Replace("131", "212").Replace("0.67", "0.5")
             .Replace("スタック×1につき1", "スタック×3につき2"));
         Assert.That(data.Skill.Name, Is.EqualTo("任意の術式"));
-        Assert.That(data.States.Single().Name, Is.EqualTo("別の状態"));
+        Assert.That(data.Buffs.Single().Name, Is.EqualTo("別の状態"));
         Assert.That(data.Skill.Choices[1].Effects.Single().Contents.Single().Parameters,
             Is.EqualTo(new[] { "Self", "別の状態", "[スキル値212の武器威力]*0.5" }));
-        Assert.That(data.States.Single().Overrides.Single().Contents.Single().Parameters.Last(), Is.EqualTo("+[スタック]*2/3"));
+        Assert.That(data.Buffs.Single().Overrides.Single().Contents.Single().Parameters.Last(), Is.EqualTo("+[スタック]*2/3"));
     }
 
     [Test]
@@ -475,7 +475,7 @@ internal sealed class SkillArchitectureTests
         string source = SharedStackFixture().Replace("\n" + SharedStackDecay, "");
         int end = source.LastIndexOf(SharedStackHeader, StringComparison.Ordinal) + SharedStackHeader.Length;
         source = source.Insert(end, "\n" + SharedStackDecay);
-        Assert.That(RoundTrip(source).States.Single().Effects.Single().Contents.Single().Type,
+        Assert.That(RoundTrip(source).Buffs.Single().Effects.Single().Contents.Single().Type,
             Is.EqualTo(EffectContentType.ConsumeStacks));
     }
 
@@ -519,10 +519,10 @@ internal sealed class SkillArchitectureTests
     [TestCase(1)]
     [TestCase(2)]
     [TestCase(3)]
-    public void StackConsumption_RejectsDifferentStateAmountSourceOrEvent(int variant)
+    public void StackConsumption_RejectsDifferentBuffAmountSourceOrEvent(int variant)
     {
         var data = SkillTextConverter.Parse(SharedStackFixture());
-        var effect = data.States.Single().Effects.Single();
+        var effect = data.Buffs.Single().Effects.Single();
         if (variant == 0) effect.Contents.Single().Parameters[1] = "別の状態";
         if (variant == 1) effect.Contents.Single().Parameters[2] = "ReceivedDamage";
         if (variant == 2) effect.Triggers.Single().Timing = TriggerTiming.DamageReceived;
@@ -564,7 +564,7 @@ internal sealed class SkillArchitectureTests
         var head = rows[1].Skill;
         Assert.That(head.Costs.Single(c => c.Resource == "HP").Amount, Is.EqualTo(20));
         Assert.That(head.Effects.Single(e => e.Type == EffectType.Active).Contents.Single().Parameters,
-            Is.EqualTo(new[] { "Target", "IgnoreOwnStateCategory", "行動阻害", "1d100*[筋力B]*3" }));
+            Is.EqualTo(new[] { "Target", "IgnoreOwnBuffCategory", "行動阻害", "1d100*[筋力B]*3" }));
         var aid = rows[2].Skill;
         var cloth = aid.Costs.Single(c => c.Kind == CostKind.ItemCategory);
         Assert.That(cloth.Resource, Is.EqualTo("布"));
@@ -589,7 +589,7 @@ internal sealed class SkillArchitectureTests
     }
 
     [Test]
-    public void LinkedStates_RetainPartnerAndStatWhenNamesChange()
+    public void LinkedBuffs_RetainPartnerAndStatWhenNamesChange()
     {
         var riding = RoundTrip(GeneralSkillSources().Last().Replace("《騎乗》", "《同行》").Replace("《被騎乗》", "《随伴》")
             .Replace("被騎乗効果", "随伴効果").Replace("騎乗効果", "同行効果").Replace("敏捷B", "感知B").Replace("-0.1", "-0.25"));
@@ -599,18 +599,18 @@ internal sealed class SkillArchitectureTests
         Assert.That(choices[0].DeclarationConditions.And.Single().Type, Is.EqualTo(ConditionType.SelectCharacters));
         var pair = choices[0].Effects.Single().Contents.Single();
         var release = choices[1].Effects.Single().Contents.Single();
-        Assert.That(pair.Type, Is.EqualTo(EffectContentType.ApplyPermanentLinkedStates));
-        Assert.That(release.Type, Is.EqualTo(EffectContentType.RemoveLinkedStates));
+        Assert.That(pair.Type, Is.EqualTo(EffectContentType.ApplyPermanentLinkedBuffs));
+        Assert.That(release.Type, Is.EqualTo(EffectContentType.RemoveLinkedBuffs));
         Assert.That(pair.Parameters, Is.EqualTo(new[] { "同行", "随伴" }));
         Assert.That(release.Parameters, Is.EqualTo(pair.Parameters));
         Assert.That(choices[1].DeclarationConditions.And, Is.Empty);
         Assert.That(choices[2].Effects.Single().Type, Is.EqualTo(EffectType.Roleplay));
-        var effects = riding.States.Single(s => s.Name == "同行").Effects.SelectMany(e => e.Contents).ToArray();
+        var effects = riding.Buffs.Single(s => s.Name == "同行").Effects.SelectMany(e => e.Contents).ToArray();
         Assert.That(effects.Select(c => c.Type), Is.EqualTo(new[] { EffectContentType.UsePartnerMeleeGroup, EffectContentType.UsePartnerStat,
             EffectContentType.SharePartnerAreaEligibility, EffectContentType.FollowPartnerBattleExit }));
         Assert.That(effects[0].Parameters.Single(), Is.EqualTo("接近"));
         Assert.That(effects[1].Parameters.Single(), Is.EqualTo("感知B"));
-        Assert.That(riding.States.Single(s => s.Name == "随伴").Overrides.Single().Contents.Single().Parameters,
+        Assert.That(riding.Buffs.Single(s => s.Name == "随伴").Overrides.Single().Contents.Single().Parameters,
             Is.EqualTo(new[] { "Self", "感知B", "Add", "-0.25" }));
     }
 
@@ -667,7 +667,7 @@ internal sealed class SkillArchitectureTests
             var copy = DataBlockJsonExportTests.ReadSkill(((DataBlockEditor)editor).JsonPreview);
             Assert.That(UnityEngine.JsonUtility.ToJson(copy), Is.EqualTo(before));
             Assert.That(SkillTextConverter.Build(copy), Is.EqualTo(normalized));
-            Assert.That(copy.States.Count, Is.EqualTo(SkillTextConverter.Parse(source).States.Count));
+            Assert.That(copy.Buffs.Count, Is.EqualTo(SkillTextConverter.Parse(source).Buffs.Count));
         }
         finally
         {

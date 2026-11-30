@@ -34,12 +34,12 @@
 - 《夢喰らい》の「SANダメ―ジ」の長音表記を補正し、式の乗算記号「×」を「*」へ統一する。回復は同じスキル解決で実際に与えたSANダメージを参照し、HP1倍・MP0.1倍。原文にない最大値超過は許可しない。
 - 原文の《精神体》《神族》《非生物》は種族カテゴリーの除外条件と判断する。
 - 《宣言不能》《すり抜け》の状態カテゴリーは原文にないため追加しない。カテゴリー未指定の状態定義も再構築できるようにした。
-- 《魔力体》の「自身はMPが0以下」は、既存のResourceChanged＋ResourceValue＋ApplyStateを再利用する。
+- 《魔力体》の「自身はMPが0以下」は、既存のResourceChanged＋ResourceValue＋ApplyBuffを再利用する。
 - HP／MP／SAN最大値、魅力判定、状態付与・解除・接近、鬼火の回避補正、獄鎖の一方向の接近扱いと解除条件、非生物の種族別名は既存の型を使用する。
 - 《妖精の鱗粉》の「効果量」は回復量の意味として既存MultiplyRecoveryをCriticalにも対応させる。
 - 《魔性》の姿を変える記述と「魔族を参照する効果は無効にできない」という注記は、既存RoleplayDescriptionへ保持する。魔族カテゴリーを削除する効果は作らない。
 - 《逢魔ヶ刻》のACT消費4以上は補正前の消費で判断する。3つの状態条件はANDであり、接近-獄鎖-は自身と対象の間の関係を要求する。
-- 《雷鼓》は付与時に対象と攻撃式を評価した結果を保持する。Critical補正もその時に取り込み、1ターン後に再抽選しない。MultiplyStateAttackPowerは通常威力部分を乗算し、属性威力式そのものは変更しない。
+- 《雷鼓》は付与時に対象と攻撃式を評価した結果を保持する。Critical補正もその時に取り込み、1ターン後に再抽選しない。MultiplyBuffAttackPowerは通常威力部分を乗算し、属性威力式そのものは変更しない。
 - 《催眠》の「3回までに宣言」は毎ターンの代理行動宣言上限を3に変更する意味として扱う。スパイクは各段階の指定値への置換であり、基本値との加算ではない。
 
 ## Runtime/Model変更一覧
@@ -68,26 +68,26 @@
 | ProhibitCategoryTarget = 53 | Self, カテゴリー |
 | ConvertResourceCost = 54 | Self, 元リソース, 先リソース, All |
 | AddQuestReward = 55 | Self, 報酬名, 加算量 |
-| ApplySelectedSkillState = 56 | SelectedSkill, 状態名, ターン数 |
+| ApplySelectedSkillBuff = 56 | SelectedSkill, 状態名, ターン数 |
 | ProhibitSelectedSkill = 57 | Self, SelectedSkill |
 | ResourceDamage = 58 | Target, リソース, 式 |
 | RestoreFromResourceDamage = 59 | Self, ダメージ対象リソース, 回復リソース, 倍率, ThisResolution |
 | GrantActionControl = 60 | Applier, Self, Turn, 上限, AllyDuringAction |
-| DelayedStateAttack = 61 | Target, 遅延ターン数, 通常威力, 属性威力, SnapshotOnApply, RemoveAfterAttack |
-| TurnStartStateStacks = 62 | Self, 対象の必要状態, 付与スタック名, 個数, AllCharacters |
+| DelayedBuffAttack = 61 | Target, 遅延ターン数, 通常威力, 属性威力, SnapshotOnApply, RemoveAfterAttack |
+| TurnStartBuffStacks = 62 | Self, 対象の必要状態, 付与スタック名, 個数, AllCharacters |
 
-状態内のSelfは状態保持者、Applierは付与者。DelayedStateAttackのTargetは状態付与時に選択した対象を保持する。選択スキルの封印も、付与時のスキルの識別情報を状態インスタンスへ保持する。
+状態内のSelfは状態保持者、Applierは付与者。DelayedBuffAttackのTargetは状態付与時に選択した対象を保持する。選択スキルの封印も、付与時のスキルの識別情報を状態インスタンスへ保持する。
 
 | EffectContentType | Parameters |
 |---|---|
 | AttributeWeaknessDamage = 615 | Self, HighestDisadvantageAttributeBonus |
 | PreventCounterTarget = 616 | ThisEffect |
-| SetStateControlLimit = 617 | 状態名, Turn, 上限 |
-| ConditionalStatePower = 618 | 行動カテゴリー, 自身の状態, 対象の状態, 相互接近状態, 倍率 |
-| ConditionalStateCost = 619 | 上と同じ4条件, リソース, 補正前消費下限, 加減量 |
-| SetConditionalStatePower = 620 | 上記威力補正の置換倍率 |
+| SetBuffControlLimit = 617 | 状態名, Turn, 上限 |
+| ConditionalBuffPower = 618 | 行動カテゴリー, 自身の状態, 対象の状態, 相互接近状態, 倍率 |
+| ConditionalBuffCost = 619 | 上と同じ4条件, リソース, 補正前消費下限, 加減量 |
+| SetConditionalBuffPower = 620 | 上記威力補正の置換倍率 |
 | IgnoreDefenseForCategories = 621 | Self, カテゴリー1, カテゴリー2（両方） |
-| MultiplyStateAttackPower = 622 | 状態名, 倍率 |
+| MultiplyBuffAttackPower = 622 | 状態名, 倍率 |
 
 既存SetRollRangeに`Activation, Critical, 下限, 上限, 行動カテゴリー`の形式を追加。既存SetCooldown・SetStackAmountをスパイクでも利用する。
 
@@ -96,7 +96,7 @@
 - `SkillInputTextCodec.cs`: 原文の整形。宣言条件は `ConditionTextCodec.cs`。
 - `SkillEffectReaders.cs / SkillContentTextCodec.cs`: 通常効果の読み取り・再構築。
 - `SkillModifierTextCodec.cs / SkillSpikeTextCodec.cs`: 補正・スパイクの読み取り・再構築。
-- `StateEffectTextCodec.cs / StateModifierTextCodec.cs`: 状態の効果・補正。
+- `BuffEffectTextCodec.cs / BuffModifierTextCodec.cs`: 状態の効果・補正。
 - `SkillEffectValidation.cs / SkillDataValidation.cs`: 効果の整合性、参照先検証、遅延攻撃のCritical参照確定。
 - 既存のParser／Writer／条件・効果・状態codec／効果検証に上記処理を接続。
 

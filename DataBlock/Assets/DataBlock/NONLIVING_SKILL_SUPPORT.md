@@ -56,8 +56,8 @@
 
 ### ConditionModels.cs
 
-- `OwnStateApplied = 65`：状態名。自身がその状態になった時の宣言。
-- `SelectCharactersWithState = 63`：既存の `[状態名, 人数]` に加え `[状態名, 人数, Exact|UpTo]` を扱う。省略時はExact。
+- `OwnBuffApplied = 65`：状態名。自身がその状態になった時の宣言。
+- `SelectCharactersWithBuff = 63`：既存の `[状態名, 人数]` に加え `[状態名, 人数, Exact|UpTo]` を扱う。省略時はExact。
 
 ### EffectModels.cs：EffectContentType
 
@@ -65,17 +65,17 @@
 |---|---|
 | 90 ReviveAfterBattle | 必要かつ解除する自身の状態名、復活時HP。その状態であり、味方が全滅していない戦闘終了後 |
 | 91 AbsentResource | 存在しないリソース名 |
-| 92 StateImmunity | 付与されない状態名 |
-| 93 StateOnIncomingCritical | 受ける行動カテゴリー、付与状態名 |
-| 94 EnvironmentPermanentState | 環境名、永続付与状態名 |
-| 95 SuppressSourceDamageAndState | 受けるカテゴリー、発生源特性名、抑制状態名 |
-| 96 SuppressSourceEnvironmentState | 環境名、発生源特性名、抑制状態名 |
-| 97 HitRaceState | 対象種族一覧、付与状態名、ターン数。このスキルの攻撃の命中時 |
-| 98 WeaponHitRaceState | 武器カテゴリー、対象種族一覧、付与状態名、ターン数。状態の効果 |
+| 92 BuffImmunity | 付与されない状態名 |
+| 93 BuffOnIncomingCritical | 受ける行動カテゴリー、付与状態名 |
+| 94 EnvironmentPermanentBuff | 環境名、永続付与状態名 |
+| 95 SuppressSourceDamageAndBuff | 受けるカテゴリー、発生源特性名、抑制状態名 |
+| 96 SuppressSourceEnvironmentBuff | 環境名、発生源特性名、抑制状態名 |
+| 97 HitRaceBuff | 対象種族一覧、付与状態名、ターン数。このスキルの攻撃の命中時 |
+| 98 WeaponHitRaceBuff | 武器カテゴリー、対象種族一覧、付与状態名、ターン数。状態の効果 |
 | 99 OptionalStackOnSelected | 状態名、スタック数。選択した相手へ任意付与 |
 | 100 OptionalRecoveryIfStackExists | 状態名、回復リソース、回復式。自身のターン開始時、1スタック以上の保持者が存在する場合 |
 | 101 AdditionalRaceSkills | 追加習得数。選択可能な種族スキルに限る |
-| 102 IncomingCategoriesState | 受けるカテゴリー一覧、付与状態名、ターン数 |
+| 102 IncomingCategoriesBuff | 受けるカテゴリー一覧、付与状態名、ターン数 |
 
 種族・カテゴリー一覧は `人間, 魔法生物, 獣人` のようなカンマ区切りで、いずれかに一致する意味。
 
@@ -83,8 +83,8 @@
 
 | 値・名称 | Parameters |
 |---|---|
-| 645 PowerAgainstState | 攻撃前から対象にある状態名、威力倍率。このスキルの攻撃のみ |
-| 646 WeaponPowerAgainstState | 武器カテゴリー、攻撃前から対象にある状態名、威力倍率 |
+| 645 PowerAgainstBuff | 攻撃前から対象にある状態名、威力倍率。このスキルの攻撃のみ |
+| 646 WeaponPowerAgainstBuff | 武器カテゴリー、攻撃前から対象にある状態名、威力倍率 |
 | 647 IncomingCategoriesDamageMultiplier | 受けるカテゴリー一覧、被ダメージ倍率 |
 
 ### 既存型への追加表現
@@ -94,10 +94,10 @@
 - `RestoreResource` を `TurnStart + TurnOwner(Self)` と組み合わせて自身のターン開始時回復を保存。
 - `MultiplyResourceDamage [Self, リソース, 倍率, Automatic]` と `DamageDealt + ActionSource(Self)` で与えるリソースダメージを補正。
 - `AddActionResult [-(減少式)]` と `ActionResult + ActionSource(Self)` で全行為判定を減少。
-- 命中時の単純な状態付与は `ApplyState` と `AttackHit` を再利用。
+- 命中時の単純な状態付与は `ApplyBuff` と `AttackHit` を再利用。
 
 ## 変換処理
 
-`SemanticRuleTextCodec.cs` は意味を持つ型と共通文型の対応、`SkillInputTextCodec.cs` は入力の整形、`ConditionTextCodec.cs` は条件の変換を扱う。通常効果は `SkillEffectReaders.cs / SkillContentTextCodec.cs`、状態の効果と補正は `StateEffectTextCodec.cs / StateModifierTextCodec.cs` で読み書きする。`SkillEffectValidation.cs` は効果の整合性、`SkillDataValidation.cs` は状態などの参照先を検証する。文型は種族別ではなく共通の `SkillTextRule` として定義する。
+`SemanticRuleTextCodec.cs` は意味を持つ型と共通文型の対応、`SkillInputTextCodec.cs` は入力の整形、`ConditionTextCodec.cs` は条件の変換を扱う。通常効果は `SkillEffectReaders.cs / SkillContentTextCodec.cs`、状態の効果と補正は `BuffEffectTextCodec.cs / BuffModifierTextCodec.cs` で読み書きする。`SkillEffectValidation.cs` は効果の整合性、`SkillDataValidation.cs` は状態などの参照先を検証する。文型は種族別ではなく共通の `SkillTextRule` として定義する。
 
 対応する攻撃のない命中効果・吸血・流血威力補正、文型と異なる効果種別、パラメーター数の不一致などは再構築時に拒否する。

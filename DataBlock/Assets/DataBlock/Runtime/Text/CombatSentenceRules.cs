@@ -9,7 +9,7 @@
     {
         rules.Add(EffectContentType.AttackChosenCharacters, AttackParts.Power, "キャラクターを{0}体選択して{1}の威力で攻撃する。", RulePositivePattern, ArithmeticPattern);
         rules.Add(EffectContentType.RepeatAttackByActivationResult, "発動ロールの結果に応じて対象を連続攻撃する。");
-        rules.Add(EffectContentType.SelfElementDamageAndPersistentStates, "さらに自身は{0}の{1}属性のダメージを受ける、永続的に《{2}》かつ《{3}》状態になる。", ArithmeticPattern, ElementSetPattern, RuleNamePattern, RuleNamePattern);
+        rules.Add(EffectContentType.SelfElementDamageAndPersistentBuffs, "さらに自身は{0}の{1}属性のダメージを受ける、永続的に《{2}》かつ《{3}》状態になる。", ArithmeticPattern, ElementSetPattern, RuleNamePattern, RuleNamePattern);
         rules.Add(EffectContentType.RandomCharacterAttack, AttackParts.Power, "ランダムなキャラクターに{0}の威力で攻撃する。", ArithmeticPattern);
         rules.Add(EffectContentType.RepeatedRandomResourceDamage, "{0}回連続ランダムなキャラクターに{1}の{2}ダメージを与える。（重複する）", RulePositivePattern, ArithmeticPattern, RuleResourcePattern);
         rules.Add(EffectContentType.RemoveTargetFromParty, "対象をパーティーから離脱させ、新しいパーティとして扱う。");
@@ -20,7 +20,7 @@
         rules.Add(EffectContentType.NoEffect, "何もなし。");
         rules.Add(EffectContentType.RecoverPerTargetWhenResourceLow, "この効果の対象に{0}が{1}以下のキャラクターが含まれる場合、対象1体につき自身の{2}と{3}を{4}回復する。", RuleResourcePattern, @"-?[0-9]+", RuleResourcePattern, RuleResourcePattern, ArithmeticPattern);
         rules.Add(EffectContentType.ScaleResourceDamageAtTargetThreshold, "対象の{0}が{1}以下の場合、この攻撃による{2}ダメージは×{3}倍される。", RuleResourcePattern, @"-?[0-9]+", RuleResourcePattern, RuleFactorPattern);
-        rules.Add(EffectContentType.RecoverWhenEffectCausesState, "この効果によって対象が《{0}》状態になった時、自身の{1}を{2}回復する。", RuleNamePattern, RuleResourcePattern, ArithmeticPattern);
+        rules.Add(EffectContentType.RecoverWhenEffectCausesBuff, "この効果によって対象が《{0}》状態になった時、自身の{1}を{2}回復する。", RuleNamePattern, RuleResourcePattern, ArithmeticPattern);
         rules.Add(EffectContentType.CombinedPowerAttack, AttackParts.Power | AttackParts.AttributePower, "{0}を{1}の威力と{2}の{3}属性威力で攻撃する。", AttackScopePattern, ArithmeticPattern, ArithmeticPattern, ElementSetPattern);
         rules.Add(EffectContentType.AttackIncomingAttacker, AttackParts.Power, "自身を攻撃した対象を{0}の威力で攻撃する。", ArithmeticPattern);
         rules.Add(EffectContentType.IndividualTargetAttack, AttackParts.Power, "対象個別に{0}の威力で攻撃する。", ArithmeticPattern);
@@ -28,10 +28,10 @@
         rules.Add(EffectContentType.RequireCounterCheck, "この効果に対してカウンター効果を宣言する場合、追加で{0} 目標値{1}を達成する必要がある。", ArithmeticPattern, ArithmeticPattern);
         rules.Add(EffectContentType.DamageActivationTargetPool, "発動対象に{0}の{1}ダメージを与える。", ArithmeticPattern, @"(?:釣り)?[A-Z]+");
         rules.Add(EffectContentType.SummonEnemy, "モンスター《{0}》を{1}体召喚する。", RuleNamePattern, RulePositivePattern);
-        rules.Add(EffectContentType.SetRollOnInflictingState, "この攻撃によって対象を《{0}》状態にした場合、{1}ロールの結果は必ず《{2}》となる。", RuleNamePattern, RuleNamePattern, RuleNamePattern);
+        rules.Add(EffectContentType.SetRollOnInflictingBuff, "この攻撃によって対象を《{0}》状態にした場合、{1}ロールの結果は必ず《{2}》となる。", RuleNamePattern, RuleNamePattern, RuleNamePattern);
         rules.Add(EffectContentType.PreventAttackEffects, "この攻撃に対して、あらゆる効果を適用することはできない。");
         rules.Add(EffectContentType.NextAllyCategoryPower, "味方全員の次の{0}回の〈{1}〉による威力を×{2}倍にする。", RulePositivePattern, RuleNamePattern, RuleFactorPattern);
-        rules.Add(EffectContentType.ApplyTimedStateAllEnemies, "全ての敵を{0}ターンの間《{1}》状態にする。", RulePositivePattern, RuleNamePattern);
+        rules.Add(EffectContentType.ApplyTimedBuffAllEnemies, "全ての敵を{0}ターンの間《{1}》状態にする。", RulePositivePattern, RuleNamePattern);
         rules.Add(EffectContentType.AttackDefenseFactor, "この攻撃による被ダメージは防御点を×{0}倍して計算する。", RuleFactorPattern);
         rules.Add(EffectContentType.CancelSelfSelection, "自身への選択を無効にする。");
         rules.Add(EffectContentType.ReviveTargetWithResourcePercent, "対象1体の《{0}》状態を解除、最大{1}の{2}%{3}回復して蘇生する。", RuleNamePattern, RuleResourcePattern, RulePositivePattern, RuleResourcePattern);
@@ -58,24 +58,24 @@
         rules.Add(EffectContentType.ElementAttackWithScope, AttackParts.Power | AttackParts.AttributePower, "{0}を{1}の{2}属性威力で攻撃する。", OtherAttackScopePattern, ArithmeticPattern, ElementSetPattern);
         rules.Add(EffectContentType.NegateIncomingCategory, "自身への〈{0}〉による効果を無効にする。", RuleNamePattern);
         rules.Add(EffectContentType.NextNamedSkillPower, "次の《{0}》の威力が×{1}倍される。", RuleNamePattern, RuleFactorPattern);
-        rules.Add(EffectContentType.PreventResponsesForTargetState, "対象が《{0}》状態の時、この宣言に対して〈{1}〉と〈{2}〉は宣言できない。", RuleNamePattern, RuleNamePattern, RuleNamePattern);
-        rules.Add(EffectContentType.PurgeOwnStates, "自身に付与された状態を全て解除する。");
+        rules.Add(EffectContentType.PreventResponsesForTargetBuff, "対象が《{0}》状態の時、この宣言に対して〈{1}〉と〈{2}〉は宣言できない。", RuleNamePattern, RuleNamePattern, RuleNamePattern);
+        rules.Add(EffectContentType.PurgeOwnBuffs, "自身に付与された状態を全て解除する。");
         rules.Add(EffectContentType.RetaliateWithElement, AttackParts.Power | AttackParts.AttributePower, "自身へスキルを発動した対象を{0}の{1}属性威力で攻撃する。", ArithmeticPattern, ElementSetPattern);
         rules.Add(EffectContentType.DisarmRespondingWeapon, "このスキルに対して〈{0}〉を発動する場合、攻撃に選択した武器の耐久は0となり装備を解除する。", RuleNamePattern);
-        rules.Add(EffectContentType.TimedTargetStateAtCheck, "達成値が{0}以上なら対象を{1}ターンの間《{2}》状態にする。", RulePositivePattern, RulePositivePattern, RuleNamePattern);
-        rules.Add(EffectContentType.TargetStateAtCheck, "達成値が{0}以上の時、対象は《{1}》状態になる。", RulePositivePattern, RuleNamePattern);
-        rules.Add(EffectContentType.PowerFactorAtTargetState, "対象が《{0}》状態なら威力は×{1}倍される。", RuleNamePattern, RuleFactorPattern);
+        rules.Add(EffectContentType.TimedTargetBuffAtCheck, "達成値が{0}以上なら対象を{1}ターンの間《{2}》状態にする。", RulePositivePattern, RulePositivePattern, RuleNamePattern);
+        rules.Add(EffectContentType.TargetBuffAtCheck, "達成値が{0}以上の時、対象は《{1}》状態になる。", RulePositivePattern, RuleNamePattern);
+        rules.Add(EffectContentType.PowerFactorAtTargetBuff, "対象が《{0}》状態なら威力は×{1}倍される。", RuleNamePattern, RuleFactorPattern);
         rules.Add(EffectContentType.SummonAndEngageCaster, "《{0}》を{1}体召喚して発動者と《接近》状態になる。", RuleNamePattern, RulePositivePattern);
         rules.Add(EffectContentType.ExitNextTurn, "次のターン開始時に自身は戦闘から離脱する。");
         rules.Add(EffectContentType.ResponseResourceCostDelta, "この攻撃に対してのカウンター効果を宣言する場合、消費リソースの{0}は{1}される。", RuleResourcePattern, RuleSignedPattern);
         rules.Add(EffectContentType.MixedPowerPoolDamage, AttackParts.Power | AttackParts.AttributePower, "{0}へ{1}の威力と{2}の{3}属性威力の{4}ダメージを与える。", @"発動対象|対象", ArithmeticPattern, ArithmeticPattern, ElementSetPattern, RuleResourcePattern);
         rules.Add(EffectContentType.RecoverAtEachTurnStart, "毎ターン開始時、自身の{0}を{1}回復する。", RuleResourcePattern, ArithmeticPattern);
         rules.Add(EffectContentType.SetResourceAtTurnStart, "自身はターン開始時に{0}が{1}になる。", RuleResourcePattern, ArithmeticPattern);
-        rules.Add(EffectContentType.RemoveSelfNamedState, "自身の《{0}》状態は解除される。", RuleNamePattern);
+        rules.Add(EffectContentType.RemoveSelfNamedBuff, "自身の《{0}》状態は解除される。", RuleNamePattern);
         rules.Add(EffectContentType.EngageNamedCharacter, "自身は《{0}》と《接近》になる。", RuleNamePattern);
     }
 
-    private static void RegisterCombatStateRules(RuleSection rules)
+    private static void RegisterCombatBuffRules(RuleSection rules)
     {
         rules.Add(EffectContentType.TurnStartPoolDamage, "自身のターン開始時、{0}の{1}ダメージを受ける。", ArithmeticPattern, RuleResourcePattern);
         rules.Add(EffectContentType.ProhibitActiveExceptCategory, "〈{0}〉を除くアクティブ効果を持つスキルは使用不可能になる。", RuleNamePattern);
@@ -89,7 +89,7 @@
         rules.Add(EffectContentType.ReduceIncomingCategoryDamage, "自身への〈{0}〉による被ダメージを{1}軽減する。", RuleNamePattern, ArithmeticPattern);
         rules.Add(EffectContentType.ProhibitCategoryDeclarations, "自身は〈{0}〉を宣言できなくなる。", CategoryListPattern);
         rules.Add(EffectContentType.PermanentlyProhibitCategories, "自身は永続的に〈{0}〉を宣言できなくなる。", CategoryListPattern);
-        rules.Add(EffectContentType.DefeatAfterStateTurns, "状態付与から{0}ターン後自身の{1}は0となり、《{2}》状態となる。", RulePositivePattern, RuleResourcePattern, RuleNamePattern);
+        rules.Add(EffectContentType.DefeatAfterBuffTurns, "状態付与から{0}ターン後自身の{1}は0となり、《{2}》状態となる。", RulePositivePattern, RuleResourcePattern, RuleNamePattern);
         rules.Add(EffectContentType.TurnStartDamageAtStacks, "スタックが{0}以上の時、ターン開始時{1}のダメージを受ける。", RulePositivePattern, ArithmeticPattern);
         rules.Add(EffectContentType.RandomSelectableEnemy, "自身は敵を対象選択する時、選択可能な全ての敵をランダムに選択する必要がある。");
         rules.Add(EffectContentType.BlockEquipmentSlotReference, "自身は装備部位が{0}または{1}のアイテムを参照することができなくなる。", @"[^〈〉《》【】、,。\s]+?", @"[^〈〉《》【】、,。\s]+?");
@@ -97,7 +97,7 @@
         rules.Add(EffectContentType.SetOwnDefense, "自身の防御点は{0}になる。", ArithmeticPattern);
         rules.Add(EffectContentType.ProhibitEffectDeclaration, "自身は効果を宣言できなくなる。");
         rules.Add(EffectContentType.CategoryResultOffset, "自身の〈{0}〉の達成値は{1}される。", RuleNamePattern, RuleSignedPattern);
-        rules.Add(EffectContentType.EndOnGainingState, "この効果は自身が《{0}》状態になった時、解除される。", RuleNamePattern);
+        rules.Add(EffectContentType.EndOnGainingBuff, "この効果は自身が《{0}》状態になった時、解除される。", RuleNamePattern);
         rules.Add(EffectContentType.TurnStartResourceOffset, "自身のターン開始時{0}は{1}される。", RuleResourcePattern, RuleSignedPattern);
         rules.Add(EffectContentType.NamedSkillPowerFormulaFactor, "自身の《{0}》による威力は×{1}倍される。", RuleNamePattern, ArithmeticPattern);
         rules.Add(EffectContentType.EndWhenDamaged, "この状態はダメージを受けると解除される。");
@@ -106,7 +106,7 @@
     private static void RegisterCombatOutcomeRules(RuleSection rules)
     {
         rules.Add(EffectContentType.ThresholdDeltaForTurn, "自身はこのターン、{0}になるダイスが{1}される。", @"クリティカル|ファンブル", RuleSignedPattern);
-        rules.Add(EffectContentType.NegateOwnStates, "自身の《{0}》と《{1}》を無効にする。", RuleNamePattern, RuleNamePattern);
+        rules.Add(EffectContentType.NegateOwnBuffs, "自身の《{0}》と《{1}》を無効にする。", RuleNamePattern, RuleNamePattern);
         rules.Add(EffectContentType.SwapResourcesWithTarget, "自身と対象の{0}と{1}を入れ替える。", RuleResourcePattern, RuleResourcePattern);
     }
 

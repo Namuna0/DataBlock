@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 
 [Serializable]
-public class StateDefinition
+public class BuffDefinition
 {
     public string Name = "";
     public List<string> Categories = new List<string>();

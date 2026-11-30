@@ -39,7 +39,7 @@ internal static class CharacterChoiceTextCodec
         new DataBlockSentencePattern("HighestAbilityBonusFactor", "自身の最も高い[能力値B]が×{0}倍される。", Factor),
         new DataBlockSentencePattern("CriticalThresholdDelta", "クリティカルになるダイスの目が{0}される。", Signed),
         new DataBlockSentencePattern("SkillCostPerTurn", "1ターンに{0}度までスキルの消費{1}が{2}される。", Positive, "[A-Z]+", Signed),
-        new DataBlockSentencePattern("AppliedStateDurationDelta", "自身が付与する状態の持続ターンが{0}される。", Signed),
+        new DataBlockSentencePattern("AppliedBuffDurationDelta", "自身が付与する状態の持続ターンが{0}される。", Signed),
         new DataBlockSentencePattern("StatCheckTargetDelta", "[{0}]による行為判定の目標値が{1}される。", Name, Signed),
         new DataBlockSentencePattern("CounterRollFactor", "自身のカウンター効果の発動ロール達成値は×{0}倍される。", Factor)
     };

@@ -116,7 +116,7 @@ public sealed class EquipmentDefinition
     public string WeaponPowerFormula = "";
     public List<EquipmentEffectGroup> EffectGroups = new List<EquipmentEffectGroup>();
     public List<EquipmentWeaponMode> WeaponModes = new List<EquipmentWeaponMode>();
-    public List<StateDefinition> States = new List<StateDefinition>();
+    public List<BuffDefinition> Buffs = new List<BuffDefinition>();
     public List<EquipmentGradeAdjustmentDefinition> GradeAdjustments =
         new List<EquipmentGradeAdjustmentDefinition>();
     // The equipment root stays independent; granted skills reuse the shared skill grammar.

@@ -6,7 +6,7 @@ using System.Text.RegularExpressions;
 
 public static partial class SkillTextConverter
 {
-    private static string[] NormalizeWrappedAppliedStateSentences(string[] lines)
+    private static string[] NormalizeWrappedAppliedBuffSentences(string[] lines)
     {
         for (int i = 0; i < lines.Length; i++)
         {
@@ -162,7 +162,7 @@ public static partial class SkillTextConverter
             if (line.Contains("回カウンター効果を宣言する事が出来る。") && i + 1 < lines.Count &&
                 lines[i + 1].Trim().StartsWith("この宣言は同一対象へ", StringComparison.Ordinal)) line += lines[++i].Trim();
 
-            // The second sentence identifies the other member of the same state pair.
+            // The second sentence identifies the other member of the same buff pair.
             if (i + 1 < lines.Count)
             {
                 string next = lines[i + 1].Trim();
@@ -342,7 +342,7 @@ public static partial class SkillTextConverter
         if (rules.Any(line => line.Contains("ライフパス") && IsCategoryLine(line.Trim()) && Categories(line.Trim()).Contains("ライフパス")))
             rules = NormalizeProgressionSentences(rules);
         rules = SplitCombatAndRoleplayRolls(NormalizeConsumableLines(rules));
-        rules = NormalizeWrappedAppliedStateSentences(NormalizeWrappedEffectSentences(NormalizeWrappedMappings(
+        rules = NormalizeWrappedAppliedBuffSentences(NormalizeWrappedEffectSentences(NormalizeWrappedMappings(
             NormalizeStructuralSkillLines(NormalizeCombinedResourceSentences(NormalizeCombinedStackSentences(rules))))));
         return end < 0 ? rules : rules.Concat(source.Skip(end)).ToArray();
     }

@@ -233,7 +233,7 @@ public static partial class EquipmentTextConverter
                 else
                 {
                     int firstGroup = equipment.EffectGroups.Count;
-                    if (!TryReadEquipmentState(equipment, lines, ref index, end) &&
+                    if (!TryReadEquipmentBuff(equipment, lines, ref index, end) &&
                         !TryReadNamedEffectBlock(equipment, lines, ref index, end, line))
                         equipment.EffectGroups.Add(ReadEquipmentEffectParagraph(equipment, lines, ref index, end, line));
                     for (int i = firstGroup; i < equipment.EffectGroups.Count; i++)

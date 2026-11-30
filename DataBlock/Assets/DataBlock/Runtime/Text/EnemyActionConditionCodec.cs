@@ -13,9 +13,9 @@ public static partial class EnemyTextConverter
     private static readonly DataBlockSentencePattern[] ActionConditions =
     {
         ConditionPattern(EnemyActionConditionType.NoSelectableEnemyInMeleeGroup, "同じ接近グループに選択可能な敵が居ない場合"),
-        ConditionPattern(EnemyActionConditionType.EnemyWithoutState, "《{0}》状態ではない敵がいる時", ActionNamePart),
-        ConditionPattern(EnemyActionConditionType.AllyWithoutState, "《{0}》状態ではない味方がいる時", ActionNamePart),
-        ConditionPattern(EnemyActionConditionType.NoEnemyWithState, "《{0}》状態の敵が居ない場合", ActionNamePart),
+        ConditionPattern(EnemyActionConditionType.EnemyWithoutBuff, "《{0}》状態ではない敵がいる時", ActionNamePart),
+        ConditionPattern(EnemyActionConditionType.AllyWithoutBuff, "《{0}》状態ではない味方がいる時", ActionNamePart),
+        ConditionPattern(EnemyActionConditionType.NoEnemyWithBuff, "《{0}》状態の敵が居ない場合", ActionNamePart),
         ConditionPattern(EnemyActionConditionType.WoundedEnemy, "敵キャラクターに重症による状態が付与されたキャラクターが居る場合"),
         ConditionPattern(EnemyActionConditionType.AllyPresent, "味方に《{0}》のキャラクターが居るなら", ActionNamePart),
         ConditionPattern(EnemyActionConditionType.AllyCount, "味方に《{0}》が{1}体以上居る時", ActionNamePart, ActionNumberPart),
@@ -24,14 +24,14 @@ public static partial class EnemyTextConverter
         ConditionPattern(EnemyActionConditionType.EitherResourceAtMost, "自身の{0}または{1}が{2}以下の場合", "[A-Z]+", "[A-Z]+", ActionNumberPart),
         ConditionPattern(EnemyActionConditionType.OwnResourceLost, "自身の{0}が{1}以上減少している時", "[A-Z]+", ActionNumberPart),
         ConditionPattern(EnemyActionConditionType.OwnResourceReached, "自身の{0}が{1}になった時", "[A-Z]+", ActionNumberPart),
-        ConditionPattern(EnemyActionConditionType.OwnStateCategory, "〈{0}〉状態を付与されている場合", ActionTagsPart),
+        ConditionPattern(EnemyActionConditionType.OwnBuffCategory, "〈{0}〉状態を付与されている場合", ActionTagsPart),
         ConditionPattern(EnemyActionConditionType.ActsFirst, "自身が先行の時"),
         ConditionPattern(EnemyActionConditionType.SkillNotDeclared, "《{0}》を宣言しない場合", ActionNamePart),
         ConditionPattern(EnemyActionConditionType.NoPriorTarget, "居ない場合は"),
         ConditionPattern(EnemyActionConditionType.NoAllyTarget, "味方が居ない時は"),
         ConditionPattern(EnemyActionConditionType.OwnerActsOnEnemy, "自身の所有者が〈{0}〉を敵に対して発動した時", ActionTagsPart),
         ConditionPattern(EnemyActionConditionType.OwnerTargeted, "このアイテムの所持者が〈{0}〉から選択対象になる時", ActionTagsPart),
-        ConditionPattern(EnemyActionConditionType.EnterOwnState, "自身が《{0}》状態になる時", ActionNamePart),
+        ConditionPattern(EnemyActionConditionType.EnterOwnBuff, "自身が《{0}》状態になる時", ActionNamePart),
         ConditionPattern(EnemyActionConditionType.IncomingBothCategories, "あらゆる自身への〈{0}〉かつ〈{1}〉に対して", ActionTagsPart, ActionTagsPart),
         ConditionPattern(EnemyActionConditionType.IncomingAction, "あらゆる自身への〈{0}〉に対して", ActionTagsPart),
         ConditionPattern(EnemyActionConditionType.AnyAction, "あらゆる〈{0}〉に対して", ActionTagsPart),
@@ -40,9 +40,9 @@ public static partial class EnemyTextConverter
         ConditionPattern(EnemyActionConditionType.IncomingActive, "あらゆる自身へのアクティブ効果に対して"),
         ConditionPattern(EnemyActionConditionType.NamedActorActive, "あらゆる《{0}》へのアクティブ効果に対して", ActionNamePart),
         ConditionPattern(EnemyActionConditionType.IncomingSkill, "自身への《{0}》に対して", ActionNamePart),
-        ConditionPattern(EnemyActionConditionType.IncomingState, "あらゆる自身への状態付与に対して"),
-        ConditionPattern(EnemyActionConditionType.IncomingStateCategory, "自身への〈{0}〉状態付与に対して", ActionTagsPart),
-        ConditionPattern(EnemyActionConditionType.IncomingActionOrState, "あらゆる自身への〈{0}〉及び状態〈{1}〉付与に対して", ActionTagsPart, ActionTagsPart),
+        ConditionPattern(EnemyActionConditionType.IncomingBuff, "あらゆる自身への状態付与に対して"),
+        ConditionPattern(EnemyActionConditionType.IncomingBuffCategory, "自身への〈{0}〉状態付与に対して", ActionTagsPart),
+        ConditionPattern(EnemyActionConditionType.IncomingActionOrBuff, "あらゆる自身への〈{0}〉及び状態〈{1}〉付与に対して", ActionTagsPart, ActionTagsPart),
         ConditionPattern(EnemyActionConditionType.IncomingResultMinimum, "自身への達成値{0}以上の〈{1}〉に対して", ActionNumberPart, ActionTagsPart),
         ConditionPattern(EnemyActionConditionType.IncomingResultMaximum, "自身への達成値{0}以下の〈{1}〉に対して", ActionNumberPart, ActionTagsPart),
         ConditionPattern(EnemyActionConditionType.IncomingResultBelow, "達成値{0}を下回る自身への〈{1}〉に対して", ActionNumberPart, ActionTagsPart),
@@ -50,7 +50,7 @@ public static partial class EnemyTextConverter
         ConditionPattern(EnemyActionConditionType.MeleeEnemyAction, "同じ接近グループの敵の〈{0}〉に対して", ActionTagsPart),
         ConditionPattern(EnemyActionConditionType.IncomingMeleeAction, "同じ接近グループからの自身への〈{0}〉に対して", ActionTagsPart),
         ConditionPattern(EnemyActionConditionType.EnemyAction, "敵の〈{0}〉の発動に対して", ActionTagsPart),
-        ConditionPattern(EnemyActionConditionType.StateApplier, "自身を《{0}》または《{1}》状態にした対象に対して", ActionNamePart, ActionNamePart)
+        ConditionPattern(EnemyActionConditionType.BuffApplier, "自身を《{0}》または《{1}》状態にした対象に対して", ActionNamePart, ActionNamePart)
     };
 
     private static readonly Dictionary<string, DataBlockSentencePattern> ActionConditionByKey =
@@ -62,7 +62,7 @@ public static partial class EnemyTextConverter
         var own = Match(text, @"^(?:自身が)?(?:《([^》]+)》|(接近))状態(ではない|では無い)?(?:の時|時|なら|ではないなら|かつ)?$");
         if (own.Success)
         {
-            condition = new EnemyActionCondition { Type = EnemyActionConditionType.OwnState,
+            condition = new EnemyActionCondition { Type = EnemyActionConditionType.OwnBuff,
                 Value = own.Groups[1].Success ? own.Groups[1].Value : own.Groups[2].Value,
                 Negated = own.Groups[3].Success || text.EndsWith("ではないなら", StringComparison.Ordinal) };
             return true;
@@ -88,7 +88,7 @@ public static partial class EnemyTextConverter
     {
         if (condition == null || condition.AdditionalValues == null)
             throw new InvalidOperationException("行動条件が空です。");
-        if (condition.Type == EnemyActionConditionType.OwnState)
+        if (condition.Type == EnemyActionConditionType.OwnBuff)
         {
             string name = Token(condition.Value, "状態名", "《》、");
             if (condition.AdditionalValues.Count > 0)
@@ -107,6 +107,6 @@ public static partial class EnemyTextConverter
         => condition != null &&
            (condition.Type == EnemyActionConditionType.IncomingAction || condition.Type == EnemyActionConditionType.IncomingBothCategories ||
             condition.Type == EnemyActionConditionType.OwnerActsOnEnemy || condition.Type == EnemyActionConditionType.OwnerTargeted ||
-            condition.Type == EnemyActionConditionType.EnterOwnState ||
-            (condition.Type >= EnemyActionConditionType.AnyAction && condition.Type <= EnemyActionConditionType.StateApplier));
+            condition.Type == EnemyActionConditionType.EnterOwnBuff ||
+            (condition.Type >= EnemyActionConditionType.AnyAction && condition.Type <= EnemyActionConditionType.BuffApplier));
 }

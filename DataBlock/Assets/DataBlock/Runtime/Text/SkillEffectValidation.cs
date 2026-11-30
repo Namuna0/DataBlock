@@ -85,7 +85,7 @@ public static partial class SkillTextConverter
             {
                 OverrideText(skill, effect, content);
                 bool spike = effect.Type == EffectType.SecondSpike || effect.Type == EffectType.ThirdSpike;
-                if (spike && !IsRuleSpike(content.Type) && content.Type != EffectContentType.SetRoleplayDescription && content.Type != EffectContentType.OptionalSpikeState && !IsAppliedStateSpike(content.Type) && !IsStateReferenceSpike(content.Type) && content.Type != EffectContentType.SetSkillValue && content.Type != EffectContentType.SetDamageReduction && content.Type != EffectContentType.SetAttackComponent && content.Type != EffectContentType.SetModifier && !IsRollSpike(content.Type) && content.Type != EffectContentType.SetRollRange && content.Type != EffectContentType.StateTurnRecovery)
+                if (spike && !IsRuleSpike(content.Type) && content.Type != EffectContentType.SetRoleplayDescription && content.Type != EffectContentType.OptionalSpikeBuff && !IsAppliedBuffSpike(content.Type) && !IsBuffReferenceSpike(content.Type) && content.Type != EffectContentType.SetSkillValue && content.Type != EffectContentType.SetDamageReduction && content.Type != EffectContentType.SetAttackComponent && content.Type != EffectContentType.SetModifier && !IsRollSpike(content.Type) && content.Type != EffectContentType.SetRollRange && content.Type != EffectContentType.BuffTurnRecovery)
                     throw new InvalidOperationException("スパイクはスキル値・攻撃構成要素・被ダメージ軽減値・発動ロールの変更に対応します。");
                 if (spike && IsRollSpike(content.Type) &&
                     (skill.Roll.Count <= 0 || skill.Roll.Formula == "自動成功"))
@@ -108,7 +108,7 @@ public static partial class SkillTextConverter
                 if (content.Type == EffectContentType.SetCritical && (effect.Type != EffectType.Active || skill.Roll.Count == 0)) throw new InvalidOperationException("確定クリティカルは発動ロールのあるActiveに指定してください。");
                 if (content.Type == EffectContentType.PreventCounterDamage && !hasUnconditionalActiveAttack)
                     throw new InvalidOperationException("カウンターダメージ禁止の対象となるアクティブ攻撃を無条件で1件だけ指定してください。");
-                if (content.Type == EffectContentType.AddStateDuration && (effect.Type != EffectType.Active || skill.DeclarationConditions.And.Count(x => x.Type == ConditionType.SelectOwnState && x.Parameters.Count >= 2 && x.Parameters[0] == "1") != 1)) throw new InvalidOperationException("持続ターン変更にはActiveとSelectOwnState宣言条件が必要です。");
+                if (content.Type == EffectContentType.AddBuffDuration && (effect.Type != EffectType.Active || skill.DeclarationConditions.And.Count(x => x.Type == ConditionType.SelectOwnBuff && x.Parameters.Count >= 2 && x.Parameters[0] == "1") != 1)) throw new InvalidOperationException("持続ターン変更にはActiveとSelectOwnBuff宣言条件が必要です。");
                 if (content.Type == EffectContentType.AddTargetValue && !spike && effect.Type != EffectType.Passive) throw new InvalidOperationException("目標値補正はパッシブまたはスパイクに指定してください。");
                 if (content.Type == EffectContentType.AddResourceCost)
                 {
@@ -241,7 +241,7 @@ public static partial class SkillTextConverter
     private static void ValidateSpikeStage(SkillBody skill, EffectType stage)
     {
         var entries = skill.Overrides.Where(x => x.Type == stage).SelectMany(x => x.Contents.Select(c => new { Definition = x, Content = c }))
-            .Where(x => x.Content.Type != EffectContentType.OptionalSpikeState && x.Content.Type != EffectContentType.SetRollRange && x.Content.Type != EffectContentType.StateTurnRecovery && !IsStateReferenceSpike(x.Content.Type) && !IsAppliedStateSpike(x.Content.Type)).ToList();
+            .Where(x => x.Content.Type != EffectContentType.OptionalSpikeBuff && x.Content.Type != EffectContentType.SetRollRange && x.Content.Type != EffectContentType.BuffTurnRecovery && !IsBuffReferenceSpike(x.Content.Type) && !IsAppliedBuffSpike(x.Content.Type)).ToList();
         var ruleEntries = entries.Where(x => IsRuleSpike(x.Content.Type)).ToList();
         Require(ruleEntries.All(x => x.Definition.Triggers.Count == 0) && ruleEntries.Select(x => x.Content.Type).Distinct().Count() == ruleEntries.Count);
         if (ruleEntries.Any(x => x.Content.Type == EffectContentType.NoSpikeChange)) Require(entries.Count == 1);
@@ -293,12 +293,12 @@ public static partial class SkillTextConverter
         foreach (var effect in skill.Effects)
         foreach (var content in effect.Contents)
         {
-            if (content.Type != EffectContentType.EnvironmentImmunity && content.Type != EffectContentType.RestoreOnAppliedState &&
+            if (content.Type != EffectContentType.EnvironmentImmunity && content.Type != EffectContentType.RestoreOnAppliedBuff &&
                 content.Type != EffectContentType.ChooseCheckOutcome &&
-                content.Type != EffectContentType.RemoveStatesByOrigin && content.Type != EffectContentType.DeclareSelectedSkill &&
+                content.Type != EffectContentType.RemoveBuffsByOrigin && content.Type != EffectContentType.DeclareSelectedSkill &&
                 content.Type != EffectContentType.SwapWeapon) continue;
             Require(effect.Triggers.Count == 0);
-            EffectType expected = content.Type == EffectContentType.EnvironmentImmunity || content.Type == EffectContentType.RestoreOnAppliedState ? EffectType.Passive :
+            EffectType expected = content.Type == EffectContentType.EnvironmentImmunity || content.Type == EffectContentType.RestoreOnAppliedBuff ? EffectType.Passive :
                 content.Type == EffectContentType.SwapWeapon ? EffectType.Active : EffectType.Counter;
             Require(effect.Type == expected);
             if (content.Type == EffectContentType.ChooseCheckOutcome)
@@ -314,15 +314,15 @@ public static partial class SkillTextConverter
         foreach (var effect in skill.Overrides)
         foreach (var content in effect.Contents)
         {
-            if (content.Type == EffectContentType.SetAppliedStateDuration)
-                Require(skill.Effects.Where(x => x.Type == EffectType.Active && x.Triggers.Count == 0).SelectMany(x => x.Contents).Count(x => x.Type == EffectContentType.ApplyState && x.Parameters.Count == 3 && x.Parameters[0] == content.Parameters[0] && x.Parameters[1] == content.Parameters[1]) == 1);
-            if (content.Type == EffectContentType.SetOnAppliedStateRecovery)
-                Require(skill.Effects.Where(x => x.Type == EffectType.Passive).SelectMany(x => x.Contents).Count(x => x.Type == EffectContentType.RestoreOnAppliedState && x.Parameters[4] == content.Parameters[0]) == 1);
+            if (content.Type == EffectContentType.SetAppliedBuffDuration)
+                Require(skill.Effects.Where(x => x.Type == EffectType.Active && x.Triggers.Count == 0).SelectMany(x => x.Contents).Count(x => x.Type == EffectContentType.ApplyBuff && x.Parameters.Count == 3 && x.Parameters[0] == content.Parameters[0] && x.Parameters[1] == content.Parameters[1]) == 1);
+            if (content.Type == EffectContentType.SetOnAppliedBuffRecovery)
+                Require(skill.Effects.Where(x => x.Type == EffectType.Passive).SelectMany(x => x.Contents).Count(x => x.Type == EffectContentType.RestoreOnAppliedBuff && x.Parameters[4] == content.Parameters[0]) == 1);
             if (content.Type == EffectContentType.MultiplyDeclaredSkillPower)
                 Require(skill.Effects.Where(x => x.Type == EffectType.Counter && x.Triggers.Count == 0).SelectMany(x => x.Contents).Count(x => x.Type == EffectContentType.DeclareSelectedSkill) == 1);
         }
         foreach (var stage in new[] { EffectType.SecondSpike, EffectType.ThirdSpike })
-            Require(!skill.Overrides.Where(x => x.Type == stage).SelectMany(x => x.Contents).Where(x => IsAppliedStateSpike(x.Type)).GroupBy(x => x.Type + ":" + x.Parameters[0]).Any(x => x.Count() > 1));
+            Require(!skill.Overrides.Where(x => x.Type == stage).SelectMany(x => x.Contents).Where(x => IsAppliedBuffSpike(x.Type)).GroupBy(x => x.Type + ":" + x.Parameters[0]).Any(x => x.Count() > 1));
     }
 
     private static void ValidateTimedAttackEffects(SkillBody skill)
@@ -335,21 +335,21 @@ public static partial class SkillTextConverter
             var rules = ContentRules[(false, content.Type)];
             if (rules.Any()) Require((effect.Triggers.Count == 0 || (effect.Triggers.Count == 1 && effect.Triggers[0].Timing == TriggerTiming.RandomResult))
                 && rules.Any(r => r.Section == effect.Type));
-            if (content.Type == EffectContentType.ApplyPermanentLinkedStates)
+            if (content.Type == EffectContentType.ApplyPermanentLinkedBuffs)
                 Require(skill.DeclarationConditions.And.Count(c => (c.Type == ConditionType.SelectCharacters || c.Type == ConditionType.SelectMeleeCharacters) &&
                     c.Parameters[0] == "1" && c.Parameters[1] == "Exact") == 1);
             bool hit = effect.Triggers.Any(t => t.Timing == TriggerTiming.AttackHit);
-            bool branch = content.Type == EffectContentType.OwnAttributeHitState || content.Type == EffectContentType.OwnAttributeHitRemoval;
+            bool branch = content.Type == EffectContentType.OwnAttributeHitBuff || content.Type == EffectContentType.OwnAttributeHitRemoval;
             if (hit || branch || content.Type == EffectContentType.ExecuteAfterAttackDamage || content.Type == EffectContentType.MissingOwnAttributePower)
             {
                 Require(attacks.Count == 1 && attacks[0].Parameters[0] == "Target");
                 Require(skill.Effects.TakeWhile(e => e != effect).SelectMany(e => e.Contents).Contains(attacks[0]));
-                if (hit) Require(content.Type == EffectContentType.ApplyState && content.Parameters[0] == "Target");
+                if (hit) Require(content.Type == EffectContentType.ApplyBuff && content.Parameters[0] == "Target");
             }
             if (content.Type == EffectContentType.MissingOwnAttributePower)
                 Require(attacks[0].Type == EffectContentType.SkillAttack && attacks[0].Parameters.Count == 4 && attacks[0].Parameters[1] == "PowerAndAttribute" && attacks[0].Parameters[2] == content.Parameters[0]);
         }
-        var branches = skill.Effects.SelectMany(e => e.Contents).Where(c => c.Type == EffectContentType.OwnAttributeHitState || c.Type == EffectContentType.OwnAttributeHitRemoval).ToList();
+        var branches = skill.Effects.SelectMany(e => e.Contents).Where(c => c.Type == EffectContentType.OwnAttributeHitBuff || c.Type == EffectContentType.OwnAttributeHitRemoval).ToList();
         Require(!branches.GroupBy(c => c.Parameters[0]).Any(g => g.Count() > 1));
         foreach (var content in skill.Overrides.SelectMany(e => e.Contents))
         {
@@ -420,7 +420,7 @@ public static partial class SkillTextConverter
         foreach (var content in skill.Overrides.SelectMany(e => e.Contents).Where(c => c.Type == EffectContentType.ThisSkillStackPower))
             Require(attacks.Count == 1);
         foreach (var stage in new[] { EffectType.SecondSpike, EffectType.ThirdSpike })
-            Require(skill.Overrides.Where(e => e.Type == stage).SelectMany(e => e.Contents).Count(c => c.Type == EffectContentType.OptionalSpikeState) <= 1);
+            Require(skill.Overrides.Where(e => e.Type == stage).SelectMany(e => e.Contents).Count(c => c.Type == EffectContentType.OptionalSpikeBuff) <= 1);
     }
 
     private static bool ValidateModifierRuleTarget(SkillBody skill, EffectContent content)
@@ -470,7 +470,7 @@ public static partial class SkillTextConverter
                 Require(effect.Type == EffectType.Active && effect.Triggers.Count == 0);
                 Require(skill.Effects.TakeWhile(e => e != effect).SelectMany(e => e.Contents).Count(x => x.Type == EffectContentType.GainStack && x.Parameters[0] == "Self" && x.Parameters[1] == c.Parameters[1]) == 1);
             }
-            if (c.Type == EffectContentType.CharacterRule || c.Type == EffectContentType.CyclingStateStacks || c.Type == EffectContentType.RerollGathering || c.Type == EffectContentType.EquipSlotSubstitution || c.Type == EffectContentType.PreventMealPenalties || c.Type == EffectContentType.GrantCreationChoice || c.Type == EffectContentType.GrantRaceTrait || c.Type == EffectContentType.OptionalInvalidateAction)
+            if (c.Type == EffectContentType.CharacterRule || c.Type == EffectContentType.CyclingBuffStacks || c.Type == EffectContentType.RerollGathering || c.Type == EffectContentType.EquipSlotSubstitution || c.Type == EffectContentType.PreventMealPenalties || c.Type == EffectContentType.GrantCreationChoice || c.Type == EffectContentType.GrantRaceTrait || c.Type == EffectContentType.OptionalInvalidateAction)
                 Require(effect.Type == EffectType.Passive && effect.Triggers.Count == 0);
             if (c.Type == EffectContentType.DrainResource || c.Type == EffectContentType.CreateMeleeGroup)
                 Require(effect.Type == EffectType.Active && effect.Triggers.Count == 0);
@@ -484,13 +484,13 @@ public static partial class SkillTextConverter
                 Require(skill.Effects.Where(e => e.Type == EffectType.Counter && e.Triggers.Count == 0).SelectMany(e => e.Contents).Count(x => x.Type == EffectContentType.ReduceDamage) == 1);
             if (c.Type == EffectContentType.SetRollRange && effect.Type != EffectType.Passive)
                 Require(skill.Overrides.Where(e => e.Type == EffectType.Passive).SelectMany(e => e.Contents).Count(x => x.Type == EffectContentType.SetRollRange && x.Parameters[1] == c.Parameters[1]) == 1);
-            if (c.Type == EffectContentType.StateTurnRecovery)
+            if (c.Type == EffectContentType.BuffTurnRecovery)
                 Require(skill.Effects.SelectMany(e => e.Contents).Any(x => x.Type == EffectContentType.TransformAtStacks && x.Parameters[6] == c.Parameters[0]));
         }
         foreach (var stage in new[] { EffectType.Passive, EffectType.SecondSpike, EffectType.ThirdSpike })
         {
             var special = skill.Overrides.Where(e => e.Type == stage).SelectMany(e => e.Contents)
-                .Where(c => c.Type == EffectContentType.SetRollRange || c.Type == EffectContentType.StateTurnRecovery);
+                .Where(c => c.Type == EffectContentType.SetRollRange || c.Type == EffectContentType.BuffTurnRecovery);
             Require(!special.GroupBy(c => c.Type + ":" + (c.Type == EffectContentType.SetRollRange ? c.Parameters[1] : c.Parameters[0] + ":" + c.Parameters[1])).Any(g => g.Count() > 1));
         }
     }
@@ -502,7 +502,7 @@ public static partial class SkillTextConverter
         foreach (var effect in skill.Effects)
         foreach (var content in effect.Contents)
         {
-            if (content.Type == EffectContentType.HitRaceState || content.Type == EffectContentType.RestoreFromDamage)
+            if (content.Type == EffectContentType.HitRaceBuff || content.Type == EffectContentType.RestoreFromDamage)
             {
                 Require(attacks.Count == 1 && skill.Effects.TakeWhile(e => e != effect).SelectMany(e => e.Contents).Contains(attacks[0]));
                 if (content.Type == EffectContentType.RestoreFromDamage) Require(effect.Type == EffectType.Active && Matches(effect.Triggers, ThisAttackDamageTriggers().ToArray()));
@@ -510,7 +510,7 @@ public static partial class SkillTextConverter
             if (content.Type == EffectContentType.SkillAttack && content.Parameters[0] == "AllBattleCharacters")
                 Require(effect.Type == EffectType.Counter && effect.Triggers.Count == 0);
         }
-        foreach (var content in skill.Overrides.SelectMany(e => e.Contents).Where(c => c.Type == EffectContentType.PowerAgainstState))
+        foreach (var content in skill.Overrides.SelectMany(e => e.Contents).Where(c => c.Type == EffectContentType.PowerAgainstBuff))
             Require(attacks.Count == 1);
     }
 
@@ -522,20 +522,20 @@ public static partial class SkillTextConverter
             if (content.Type == EffectContentType.LeaveBattle || content.Type == EffectContentType.PreventRollAtResource ||
                 content.Type == EffectContentType.CategoryImmunity || content.Type == EffectContentType.ProhibitCategoryTarget ||
                 content.Type == EffectContentType.ConvertResourceCost || content.Type == EffectContentType.AddQuestReward ||
-                content.Type == EffectContentType.ApplySelectedSkillState || content.Type == EffectContentType.ProhibitSelectedSkill ||
+                content.Type == EffectContentType.ApplySelectedSkillBuff || content.Type == EffectContentType.ProhibitSelectedSkill ||
                 content.Type == EffectContentType.ResourceDamage || content.Type == EffectContentType.RestoreFromResourceDamage ||
-                content.Type == EffectContentType.GrantActionControl || content.Type == EffectContentType.DelayedStateAttack ||
-                content.Type == EffectContentType.TurnStartStateStacks)
+                content.Type == EffectContentType.GrantActionControl || content.Type == EffectContentType.DelayedBuffAttack ||
+                content.Type == EffectContentType.TurnStartBuffStacks)
             {
                 Require(effect.Triggers.Count == 0);
-                bool active = content.Type == EffectContentType.LeaveBattle || content.Type == EffectContentType.ApplySelectedSkillState || content.Type == EffectContentType.ResourceDamage || content.Type == EffectContentType.RestoreFromResourceDamage;
+                bool active = content.Type == EffectContentType.LeaveBattle || content.Type == EffectContentType.ApplySelectedSkillBuff || content.Type == EffectContentType.ResourceDamage || content.Type == EffectContentType.RestoreFromResourceDamage;
                 Require(effect.Type == (active ? EffectType.Active : EffectType.Passive) ||
                     (content.Type == EffectContentType.LeaveBattle && effect.Type == EffectType.Counter) ||
                     (content.Type == EffectContentType.ResourceDamage && content.Parameters[0] == "Self" &&
                      (effect.Type == EffectType.Failure || effect.Type == EffectType.Fumble)));
-                Require(content.Type != EffectContentType.GrantActionControl && content.Type != EffectContentType.DelayedStateAttack && content.Type != EffectContentType.ProhibitSelectedSkill);
+                Require(content.Type != EffectContentType.GrantActionControl && content.Type != EffectContentType.DelayedBuffAttack && content.Type != EffectContentType.ProhibitSelectedSkill);
             }
-            if (content.Type == EffectContentType.ApplySelectedSkillState)
+            if (content.Type == EffectContentType.ApplySelectedSkillBuff)
                 Require(skill.DeclarationConditions.And.Count(x => x.Type == ConditionType.SelectCharacterSkill) == 1);
             if (content.Type == EffectContentType.RestoreFromResourceDamage)
                 Require(skill.Effects.Where(x => x.Type == effect.Type).SelectMany(x => x.Contents).Count(x => x.Type == EffectContentType.ResourceDamage && x.Parameters[1] == content.Parameters[1]) == 1);
@@ -543,14 +543,14 @@ public static partial class SkillTextConverter
         foreach (var effect in skill.Overrides)
         foreach (var content in effect.Contents)
         {
-            if (content.Type == EffectContentType.SetConditionalStatePower)
-                Require(skill.Overrides.Where(x => x.Type == EffectType.Passive).SelectMany(x => x.Contents).Count(x => x.Type == EffectContentType.ConditionalStatePower) == 1);
+            if (content.Type == EffectContentType.SetConditionalBuffPower)
+                Require(skill.Overrides.Where(x => x.Type == EffectType.Passive).SelectMany(x => x.Contents).Count(x => x.Type == EffectContentType.ConditionalBuffPower) == 1);
             if (content.Type == EffectContentType.SetCooldown && IsSpikeStage(effect.Type)) Require(skill.CooldownTurns > 0);
             if (content.Type == EffectContentType.MultiplyRecovery && effect.Type == EffectType.Critical && effect.Triggers.Count == 0)
                 Require(skill.Effects.Where(x => x.Type == EffectType.Active).SelectMany(x => x.Contents).Count(x => x.Type == EffectContentType.RestoreResource) == 1);
         }
         foreach (var stage in new[] { EffectType.SecondSpike, EffectType.ThirdSpike })
-            Require(!skill.Overrides.Where(x => x.Type == stage).SelectMany(x => x.Contents).Where(x => IsStateReferenceSpike(x.Type)).GroupBy(x => x.Type).Any(x => x.Count() > 1));
+            Require(!skill.Overrides.Where(x => x.Type == stage).SelectMany(x => x.Contents).Where(x => IsBuffReferenceSpike(x.Type)).GroupBy(x => x.Type).Any(x => x.Count() > 1));
     }
 
 }

@@ -50,7 +50,7 @@ internal static partial class CommonEffectTextCodec
         new DataBlockSentencePattern("UseItemCategoryAsGrantedAction", "自身は〈{0}〉アイテムを以下の効果として扱うことができる", TagName),
         new DataBlockSentencePattern("InventoryCapacity", "アイテムを所持している場合、所持出来る〈{0}〉の{1}が{2}増加する", TagName, "本数|個数", Amount),
         new DataBlockSentencePattern("HeldEnemyStandbyResult", "アイテムを所持している場合、スタンバイフェーズの敵の{0}ロールの達成値合計は{1}される", BonusName, Amount),
-        new DataBlockSentencePattern("IgnoreRollState", "自身は{0}ロールによる《{1}》を無効にする", BonusName, TagName),
+        new DataBlockSentencePattern("IgnoreRollBuff", "自身は{0}ロールによる《{1}》を無効にする", BonusName, TagName),
         new DataBlockSentencePattern("ResourceDamageFactor", "自身の与{0}ダメージは×{1}倍", ResourceCode, Factor),
         new DataBlockSentencePattern("ElementalCategoryPower", "自身の{0}属性威力を含む〈{1}〉の威力は×{2}倍", BonusName, TagName, Factor),
         new DataBlockSentencePattern("CategoryResistance", "自身は〈{0}〉からの被ダメージを×{1}倍する", TagName, Factor),

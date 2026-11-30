@@ -25,7 +25,7 @@ internal static class AreaRollTextCodec
 
     internal static bool HasRoll(AreaRollTable t) => !string.IsNullOrEmpty(t.Dice) && t.Entries.Any(x => x.Minimum > 0);
 
-    internal static AreaRollTable Parse(string name, IList<string> body, List<StateDefinition> states, List<AreaEncounterEvent> events)
+    internal static AreaRollTable Parse(string name, IList<string> body, List<BuffDefinition> buffs, List<AreaEncounterEvent> events)
     {
         var t = new AreaRollTable { Name = name };
         var lines = body.Select(Line).Where(x => x.Length > 0).ToList();
@@ -43,7 +43,7 @@ internal static class AreaRollTextCodec
             if (s == "【進行ロール】無し") { t.NoProgressRoll = true; continue; }
             if (s.StartsWith("【宣言条件】"))
             {
-                t.Requirements.AddRange(AreaActionTextCodec.Parse(name, new[] { s }, states).Entries);
+                t.Requirements.AddRange(AreaActionTextCodec.Parse(name, new[] { s }, buffs).Entries);
                 continue;
             }
 
@@ -195,11 +195,11 @@ internal static class AreaRollTextCodec
         return true;
     }
 
-    internal static string Build(AreaRollTable t, IReadOnlyList<StateDefinition> states, IReadOnlyDictionary<int, AreaEncounterEvent> events)
+    internal static string Build(AreaRollTable t, IReadOnlyList<BuffDefinition> buffs, IReadOnlyDictionary<int, AreaEncounterEvent> events)
     {
         var lines = new List<string>();
         if (!string.IsNullOrEmpty(t.Name)) lines.Add("●" + t.Name);
-        lines.AddRange(AreaActionTextCodec.Build(new AreaActionDefinition { Name = t.Name, Entries = t.Requirements }, states));
+        lines.AddRange(AreaActionTextCodec.Build(new AreaActionDefinition { Name = t.Name, Entries = t.Requirements }, buffs));
         if (t.NoProgressRoll) lines.Add("【進行ロール】無し");
         if (!string.IsNullOrEmpty(t.Dice))
             lines.Add((t.AfterProgress ? "進行ロール後：" : "【進行ロール】") +

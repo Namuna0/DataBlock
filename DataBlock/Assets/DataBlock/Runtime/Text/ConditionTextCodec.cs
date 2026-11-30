@@ -31,7 +31,7 @@ public static partial class SkillTextConverter
                     throw new InvalidOperationException("接近不要の例外には、直前までに同じ接近グループからの対象選択を1件指定してください。");
                 selection.Type = ConditionType.SelectCharacters;
                 set.Or.Add(Condition(ConditionType.RequiresSameMeleeGroup));
-                set.Or.Add(Condition(ConditionType.OwnState, exception.Groups[1].Value));
+                set.Or.Add(Condition(ConditionType.OwnBuff, exception.Groups[1].Value));
                 continue;
             }
             if (part.StartsWith("（") && part.EndsWith("）"))
@@ -46,8 +46,8 @@ public static partial class SkillTextConverter
         if (rule != null) return rule;
         ConditionEntry excludedSelf = ReadExcludedSelfAndTraitCondition(text);
         if (excludedSelf != null) return excludedSelf;
-        ConditionEntry stateSelection = ReadStateSelectionCondition(text);
-        if (stateSelection != null) return stateSelection;
+        ConditionEntry buffSelection = ReadBuffSelectionCondition(text);
+        if (buffSelection != null) return buffSelection;
         ConditionEntry areaAutomatic = ReadAreaAndAutomaticCondition(text);
         if (areaAutomatic != null) return areaAutomatic;
         ConditionEntry equipmentReaction = ReadEquipmentAndReactionCondition(text);
@@ -83,7 +83,7 @@ public static partial class SkillTextConverter
         m = M(text, @"^(?:(自身と同じ接近グループの)|任意の)?キャラクターを([0-9]+)体(まで)?選択(?:[（(](重複不可|重複可能)[）)])?$");
         if (m.Success) return Condition(m.Groups[1].Success ? ConditionType.SelectMeleeCharacters : ConditionType.SelectCharacters, m.Groups[2].Value, m.Groups[3].Success ? "UpTo" : "Exact", m.Groups[4].Success ? (m.Groups[4].Value == "重複不可" ? "Distinct" : "AllowDuplicates") : "Default");
         m = M(text, @"^自身が既に受けている〈([^〉]+)〉状態を([0-9]+)つ選択$");
-        if (m.Success) return Condition(ConditionType.SelectOwnState, new[] { m.Groups[2].Value }.Concat(Split(m.Groups[1].Value, ",")).ToArray());
+        if (m.Success) return Condition(ConditionType.SelectOwnBuff, new[] { m.Groups[2].Value }.Concat(Split(m.Groups[1].Value, ",")).ToArray());
         m = M(text, @"^〈([^〉]+)〉を発動した自身と同じ接近グループのキャラクターに対して$");
         if (m.Success) return Condition(ConditionType.ActionTarget, "Source", m.Groups[1].Value, "SameMeleeGroup");
         m = M(text, @"^〈([^〉]+)〉を受けた対象に対して$");
@@ -152,8 +152,8 @@ public static partial class SkillTextConverter
                 if (p[1] != "Exact" && p[1] != "UpTo") throw new InvalidOperationException("選択数はExact / UpToです。");
                 if (p[2] != "Distinct" && p[2] != "Default" && p[2] != "AllowDuplicates") throw new InvalidOperationException("重複指定はDistinct / AllowDuplicates / Defaultです。");
                 return (item.Type == ConditionType.SelectMeleeCharacters ? "自身と同じ接近グループの" : "") + "キャラクターを" + p[0] + "体" + (p[1] == "UpTo" ? "まで" : "") + "選択" + (p[2] == "Distinct" ? "（重複不可）" : p[2] == "AllowDuplicates" ? "（重複可能）" : "");
-            case ConditionType.SelectOwnState:
-                p = VariableArgs(item.Parameters, 2, "SelectOwnState"); Number(p[0], 1, "個数"); return "自身が既に受けている〈" + string.Join(", ", p.Skip(1)) + "〉状態を" + p[0] + "つ選択";
+            case ConditionType.SelectOwnBuff:
+                p = VariableArgs(item.Parameters, 2, "SelectOwnBuff"); Number(p[0], 1, "個数"); return "自身が既に受けている〈" + string.Join(", ", p.Skip(1)) + "〉状態を" + p[0] + "つ選択";
             case ConditionType.ReceiveFromCharacter:
                 p = VariableArgs(item.Parameters, 2, "ReceiveFromCharacter");
                 if (p[0] != "SameMeleeGroup" && p[0] != "NotEngaged") throw new InvalidOperationException("攻撃元との関係はSameMeleeGroup / NotEngagedです。");
@@ -168,16 +168,16 @@ public static partial class SkillTextConverter
         }
     }
 
-    private static bool TryMeleeStateException(ConditionSet set, out ConditionEntry selection, out string stateName)
+    private static bool TryMeleeBuffException(ConditionSet set, out ConditionEntry selection, out string buffName)
     {
         selection = null;
-        stateName = null;
+        buffName = null;
         if (set == null || set.And == null || set.Or == null || set.Or.Count != 2) return false;
         ConditionEntry relation = set.Or.SingleOrDefault(x => x != null && x.Type == ConditionType.RequiresSameMeleeGroup);
-        ConditionEntry state = set.Or.SingleOrDefault(x => x != null && x.Type == ConditionType.OwnState);
-        if (relation == null || state == null || relation.Parameters == null || relation.Parameters.Count != 0 || set.And.Count(x => x != null && x.Type == ConditionType.SelectCharacters) != 1) return false;
+        ConditionEntry buff = set.Or.SingleOrDefault(x => x != null && x.Type == ConditionType.OwnBuff);
+        if (relation == null || buff == null || relation.Parameters == null || relation.Parameters.Count != 0 || set.And.Count(x => x != null && x.Type == ConditionType.SelectCharacters) != 1) return false;
         selection = set.And.Single(x => x.Type == ConditionType.SelectCharacters);
-        stateName = Args(state.Parameters, 1, "OwnState")[0];
+        buffName = Args(buff.Parameters, 1, "OwnBuff")[0];
         return true;
     }
 
@@ -204,7 +204,7 @@ public static partial class SkillTextConverter
         text = text.TrimEnd('。');
         if (text == "種族選択時") return Condition(ConditionType.AtRaceSelection);
         Match m = M(text, @"^自身が《([^》]+)》状態ではない時$");
-        if (m.Success) return Condition(ConditionType.WithoutOwnState, m.Groups[1].Value);
+        if (m.Success) return Condition(ConditionType.WithoutOwnBuff, m.Groups[1].Value);
         m = M(text, @"^1日([0-9]+)度のみ$");
         if (m.Success) return Condition(ConditionType.ActivationLimit, "Day", m.Groups[1].Value);
         m = M(text, @"^([A-Z]+)が([0-9]+)以下になる〈([^〉]+)〉を受けた時(?:に)?$");
@@ -222,8 +222,8 @@ public static partial class SkillTextConverter
         string[] p;
         switch (condition.Type)
         {
-            case ConditionType.WithoutOwnState:
-                return "自身が《" + Args(condition.Parameters, 1, "WithoutOwnState")[0] + "》状態ではない時";
+            case ConditionType.WithoutOwnBuff:
+                return "自身が《" + Args(condition.Parameters, 1, "WithoutOwnBuff")[0] + "》状態ではない時";
             case ConditionType.AtRaceSelection: Args(condition.Parameters, 0, "AtRaceSelection"); return "種族選択時";
             case ConditionType.IncapacitatedCheckReaction:
                 p = Args(condition.Parameters, 5, "IncapacitatedCheckReaction"); Require(p[1] == "Battle" && p[2] == "1" && p[3] == "AnyCharacterAction" && p[4] != "Unspecified");
@@ -247,7 +247,7 @@ public static partial class SkillTextConverter
         var m = M(text, @"^自身が〈([^〉]+)状態〉かつ〈([^〉]+)〉を受けた時、その対象へ$");
         if (m.Success)
         {
-            set.And.Add(Condition(ConditionType.OwnState, m.Groups[1].Value));
+            set.And.Add(Condition(ConditionType.OwnBuff, m.Groups[1].Value));
             set.And.Add(Condition(ConditionType.ReactionTarget, m.Groups[2].Value, "Self", "Source"));
             return true;
         }
@@ -255,7 +255,7 @@ public static partial class SkillTextConverter
         m = M(text, @"^自身が《([^》]+)》状態の時[,、]\s*(自身が〈[^〉]+〉を受けた時、その対象へ)$");
         if (m.Success)
         {
-            set.And.Add(Condition(ConditionType.OwnState, m.Groups[1].Value));
+            set.And.Add(Condition(ConditionType.OwnBuff, m.Groups[1].Value));
             return ReadReactionCondition(set, m.Groups[2].Value);
         }
         return false;
@@ -264,11 +264,11 @@ public static partial class SkillTextConverter
     private static ConditionEntry ReadAreaAndAutomaticCondition(string text)
     {
         var own = M(text.TrimEnd('。'), @"^自身が《([^》]+)》状態の時$");
-        if (own.Success) return Condition(ConditionType.OwnState, own.Groups[1].Value);
+        if (own.Success) return Condition(ConditionType.OwnBuff, own.Groups[1].Value);
         var m = M(text.TrimEnd('。'), @"^エリアに〈([^〉]+)〉が(?:含まれない事|含まれていない時)$");
         if (m.Success) return Condition(ConditionType.AreaWithoutCategory, m.Groups[1].Value);
         m = M(text.TrimEnd('。'), @"^《([^》]+)》状態のキャラクターを([0-9]+)体選択$");
-        if (m.Success) return Condition(ConditionType.SelectCharactersWithState, m.Groups[1].Value, m.Groups[2].Value);
+        if (m.Success) return Condition(ConditionType.SelectCharactersWithBuff, m.Groups[1].Value, m.Groups[2].Value);
         m = M(text.TrimEnd('。'), @"^〈([^〉]+)〉を発動した敵キャラクターを対象に自動発動$");
         if (m.Success) return Condition(ConditionType.AutomaticEnemyAction, m.Groups[1].Value);
         return null;
@@ -279,11 +279,11 @@ public static partial class SkillTextConverter
         if (item == null) return null;
         switch (item.Type)
         {
-            case ConditionType.OwnStateApplied: return "自身が《" + Args(item.Parameters, 1, "OwnStateApplied")[0] + "》状態になった時";
-            case ConditionType.OwnState: return "自身が《" + Args(item.Parameters, 1, "OwnState")[0] + "》状態の時";
+            case ConditionType.OwnBuffApplied: return "自身が《" + Args(item.Parameters, 1, "OwnBuffApplied")[0] + "》状態になった時";
+            case ConditionType.OwnBuff: return "自身が《" + Args(item.Parameters, 1, "OwnBuff")[0] + "》状態の時";
             case ConditionType.AreaWithoutCategory: return "エリアに〈" + Args(item.Parameters, 1, "AreaWithoutCategory")[0] + "〉が含まれない事";
-            case ConditionType.SelectCharactersWithState:
-                var p = VariableArgs(item.Parameters, 2, "SelectCharactersWithState"); Number(p[1], 1, "人数");
+            case ConditionType.SelectCharactersWithBuff:
+                var p = VariableArgs(item.Parameters, 2, "SelectCharactersWithBuff"); Number(p[1], 1, "人数");
                 Require(p.Length == 2 || (p.Length == 3 && (p[2] == "Exact" || p[2] == "UpTo")));
                 return "《" + p[0] + "》状態のキャラクターを" + p[1] + "体" + (p.Length == 3 && p[2] == "UpTo" ? "まで" : "") + "選択";
             case ConditionType.AutomaticEnemyAction: return "〈" + Args(item.Parameters, 1, "AutomaticEnemyAction")[0] + "〉を発動した敵キャラクターを対象に自動発動";
@@ -338,7 +338,7 @@ public static partial class SkillTextConverter
         m = M(text, @"^([A-Z]+)が(.+?)以下になった時$");
         if (m.Success) return Condition(ConditionType.ResourceValue, "Self", m.Groups[1].Value, "AtMost", m.Groups[2].Value);
         m = M(text, @"^自身に〈([^〉]+)〉状態が付与されている時[、,]?$" );
-        if (m.Success) return Condition(ConditionType.OwnStateCategories, new[] { "Any" }.Concat(Split(m.Groups[1].Value, ",")).ToArray());
+        if (m.Success) return Condition(ConditionType.OwnBuffCategories, new[] { "Any" }.Concat(Split(m.Groups[1].Value, ",")).ToArray());
         return null;
     }
 
@@ -358,20 +358,20 @@ public static partial class SkillTextConverter
             p = Args(condition.Parameters, 4, "ResourceValue"); Require(p[0] == "Self" && p[2] == "AtMost");
             return p[1] + "が" + p[3] + "以下になった時";
         }
-        if (condition.Type == ConditionType.OwnStateCategories)
+        if (condition.Type == ConditionType.OwnBuffCategories)
         {
-            p = VariableArgs(condition.Parameters, 2, "OwnStateCategories"); Require(p[0] == "Any");
+            p = VariableArgs(condition.Parameters, 2, "OwnBuffCategories"); Require(p[0] == "Any");
             return "自身に〈" + string.Join(", ", p.Skip(1)) + "〉状態が付与されている時";
         }
         return null;
     }
 
-    private static ConditionEntry ReadStateSelectionCondition(string text)
+    private static ConditionEntry ReadBuffSelectionCondition(string text)
     {
         var m = M(text.TrimEnd('。'), @"^自身が《([^》]+)》状態になった時$");
-        if (m.Success) return Condition(ConditionType.OwnStateApplied, m.Groups[1].Value);
+        if (m.Success) return Condition(ConditionType.OwnBuffApplied, m.Groups[1].Value);
         m = M(text.TrimEnd('。'), @"^《([^》]+)》状態(?:の)?キャラクターを([0-9]+)体まで選択$");
-        if (m.Success) return Condition(ConditionType.SelectCharactersWithState, m.Groups[1].Value, m.Groups[2].Value, "UpTo");
+        if (m.Success) return Condition(ConditionType.SelectCharactersWithBuff, m.Groups[1].Value, m.Groups[2].Value, "UpTo");
         return null;
     }
 

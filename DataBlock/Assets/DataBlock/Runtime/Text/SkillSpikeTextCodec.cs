@@ -6,9 +6,9 @@ using System.Text.RegularExpressions;
 
 public static partial class SkillTextConverter
 {
-    private static bool IsAppliedStateSpike(EffectContentType type)
+    private static bool IsAppliedBuffSpike(EffectContentType type)
     {
-        return type == EffectContentType.SetAppliedStateDuration || type == EffectContentType.SetStateDamageMultiplier || type == EffectContentType.SetOnAppliedStateRecovery;
+        return type == EffectContentType.SetAppliedBuffDuration || type == EffectContentType.SetBuffDamageMultiplier || type == EffectContentType.SetOnAppliedBuffRecovery;
     }
 
     private static void AddModifierSpike(SkillBody skill, EffectType type, string value, params string[] rule)
@@ -116,10 +116,10 @@ public static partial class SkillTextConverter
 
     private static bool IsSpikeStage(EffectType type) { return type == EffectType.SecondSpike || type == EffectType.ThirdSpike; }
 
-    private static bool IsStateReferenceSpike(EffectContentType type)
+    private static bool IsBuffReferenceSpike(EffectContentType type)
     {
         return type == EffectContentType.SetCooldown || type == EffectContentType.SetStackAmount ||
-            type == EffectContentType.SetStateControlLimit || type == EffectContentType.SetConditionalStatePower;
+            type == EffectContentType.SetBuffControlLimit || type == EffectContentType.SetConditionalBuffPower;
     }
 
 }

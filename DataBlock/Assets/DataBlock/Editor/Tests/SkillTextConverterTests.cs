@@ -148,7 +148,7 @@ internal sealed class SkillTextConverterTests
     {
         Dictionary<string, SkillTextData> skills = KnightSkills();
 
-        StateDefinition ironWall = skills["堅守"].States.Single();
+        BuffDefinition ironWall = skills["堅守"].Buffs.Single();
         Assert.That(ironWall.Trigger.Timing, Is.EqualTo(TriggerTiming.IncomingDamage));
         Assert.That(ironWall.Overrides.Single().Contents.Single().Type, Is.EqualTo(EffectContentType.MultiplyDamageTaken));
         Assert.That(ironWall.Overrides.Single().Contents.Single().Parameters, Is.EqualTo(new[] { "Self", "0.33" }));
@@ -170,7 +170,7 @@ internal sealed class SkillTextConverterTests
         Assert.That(bash.Overrides.SelectMany(x => x.Contents).Single(x => x.Type == EffectContentType.PreventCounterDamage).Parameters, Is.EqualTo(new[] { "Self", "攻撃" }));
         Assert.That(bash.Overrides.Single(x => x.Type == EffectType.Critical).Contents.Single().Parameters, Is.EqualTo(new[] { "Self", "ACT", "-1", "Automatic" }));
 
-        StateDefinition counterStance = skills["カウンタースタンス"].States.Single();
+        BuffDefinition counterStance = skills["カウンタースタンス"].Buffs.Single();
         Assert.That(counterStance.Trigger.Timing, Is.EqualTo(TriggerTiming.ActionResult));
         Assert.That(counterStance.Trigger.Conditions.And.Single(x => x.Type == ConditionType.ActionSource).Parameters, Is.EqualTo(new[] { "Self" }));
         Assert.That(counterStance.Trigger.Conditions.And.Any(x => x.Type == ConditionType.EffectKind && x.Parameters.SequenceEqual(new[] { "Counter" })), Is.True);
@@ -183,8 +183,8 @@ internal sealed class SkillTextConverterTests
         SkillBody hardStrike = skills["ハードストライク"].Skill;
         Assert.That(hardStrike.DeclarationConditions.And.Any(x => x.Type == ConditionType.SelectEquippedWeaponFromCategories), Is.True);
         Assert.That(hardStrike.DeclarationConditions.And.Any(x => x.Type == ConditionType.SelectCharacters), Is.True);
-        Assert.That(hardStrike.DeclarationConditions.Or.Select(x => x.Type), Is.EquivalentTo(new[] { ConditionType.RequiresSameMeleeGroup, ConditionType.OwnState }));
-        Assert.That(hardStrike.DeclarationConditions.Or.Single(x => x.Type == ConditionType.OwnState).Parameters, Is.EqualTo(new[] { "騎乗" }));
+        Assert.That(hardStrike.DeclarationConditions.Or.Select(x => x.Type), Is.EquivalentTo(new[] { ConditionType.RequiresSameMeleeGroup, ConditionType.OwnBuff }));
+        Assert.That(hardStrike.DeclarationConditions.Or.Single(x => x.Type == ConditionType.OwnBuff).Parameters, Is.EqualTo(new[] { "騎乗" }));
 
         SkillBody tackle = skills["ショルダータックル"].Skill;
         Assert.That(tackle.DeclarationConditions.And.Single().Parameters, Is.EqualTo(new[] { "Source", "移動", "SameMeleeGroup" }));
@@ -284,7 +284,7 @@ internal sealed class SkillTextConverterTests
         SkillBody catastrophe = skills["カタストロフィー"].Skill;
         Assert.That(catastrophe.AcquisitionConditions.And.Where(x => x.Type == ConditionType.MinimumStat)
             .Select(x => string.Join("|", x.Parameters)), Is.EquivalentTo(new[] { "水属性|150", "電属性|150" }));
-        Assert.That(SkillAttack(catastrophe).Parameters.Take(2), Is.EqualTo(new[] { "AllWithState:凪", "ElementalWeapon" }));
+        Assert.That(SkillAttack(catastrophe).Parameters.Take(2), Is.EqualTo(new[] { "AllWithBuff:凪", "ElementalWeapon" }));
 
         SkillBody echo = skills["ハウリングエコー"].Skill;
         Assert.That(echo.DeclarationConditions.And.Single(x => x.Type == ConditionType.ActivationLimit).Parameters,
@@ -302,12 +302,12 @@ internal sealed class SkillTextConverterTests
             .Select(x => string.Join("|", x.Parameters)), Is.EquivalentTo(new[] { "1|1", "1|2" }));
 
         SkillTextData snow = skills["スノウリースノウ"];
-        Assert.That(snow.Skill.Effects.SelectMany(x => x.Contents).Single(x => x.Type == EffectContentType.ApplyState).Parameters.Take(2),
+        Assert.That(snow.Skill.Effects.SelectMany(x => x.Contents).Single(x => x.Type == EffectContentType.ApplyBuff).Parameters.Take(2),
             Is.EqualTo(new[] { "AllEnemiesExceptSelf", "大降雪" }));
-        TriggerDefinition snowfall = snow.States.Single(x => x.Name == "大降雪").Effects.Single().Triggers.Single();
+        TriggerDefinition snowfall = snow.Buffs.Single(x => x.Name == "大降雪").Effects.Single().Triggers.Single();
         Assert.That(snowfall.Timing, Is.EqualTo(TriggerTiming.TurnStart));
         Assert.That(snowfall.Conditions.And.Single(x => x.Type == ConditionType.TurnOwner).Parameters, Is.EqualTo(new[] { "Any" }));
-        StateDefinition frostbite = snow.States.Single(x => x.Name == "凍傷");
+        BuffDefinition frostbite = snow.Buffs.Single(x => x.Name == "凍傷");
         Assert.That(frostbite.Effects.Single().Triggers.Single().Conditions.And
             .Single(x => x.Type == ConditionType.TurnOwner).Parameters, Is.EqualTo(new[] { "Self" }));
         EffectDefinition dexterityPenalty = frostbite.Overrides.Single();
@@ -322,7 +322,7 @@ internal sealed class SkillTextConverterTests
         Assert.That(soldier.Stats.Single(x => x.Name == "HP").Formula, Is.EqualTo("50+50*([水属性B]+[土属性B])"));
         Assert.That(soldier.DeclarationConditions.And.Single(x => x.Type == ConditionType.AutomaticActivation).Parameters,
             Is.EqualTo(new[] { "EveryTurn", "Start", "Random", "Enemy", "1" }));
-        StateDefinition mudHand = mud.States.Single(x => x.Name == "マッドハンド");
+        BuffDefinition mudHand = mud.Buffs.Single(x => x.Name == "マッドハンド");
         var mudPenalty = mudHand.Overrides.Single();
         Assert.That(mudPenalty.Triggers, Is.Empty);
         Assert.That(mudPenalty.Contents.Single().Type, Is.EqualTo(EffectContentType.StatRollFactorForAction));
@@ -377,7 +377,7 @@ internal sealed class SkillTextConverterTests
     }
 
     [Test]
-    public void RandomResult_SplitStateApplicationsKeepTheRollCondition()
+    public void RandomResult_SplitBuffApplicationsKeepTheRollCondition()
     {
         var data = SkillTextConverter.Parse("《抽選》\n【アクティブ効果】1d6のダイスロールを行う。\n" +
             "- 2：自身は《青》かつ《赤》状態になる。");
@@ -394,7 +394,7 @@ internal sealed class SkillTextConverterTests
             t.Conditions.And.Any(c => c.Type == ConditionType.RollResult && c.Parameters.SequenceEqual(new[] { "1", "1" }))));
         firstOutcome.Contents.Add(new EffectContent
         {
-            Type = EffectContentType.ApplyState,
+            Type = EffectContentType.ApplyBuff,
             Parameters = new List<string> { "Target", "追加凍結", "1" }
         });
 

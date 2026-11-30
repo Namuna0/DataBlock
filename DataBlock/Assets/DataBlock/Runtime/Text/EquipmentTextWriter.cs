@@ -49,9 +49,9 @@ public static partial class EquipmentTextConverter
             }
             builder.AppendLine("・" + EquipmentEffectGroupText(group));
         }
-        if (section == null && equipment.States.Count > 0) builder.AppendLine("【装備効果】");
-        foreach (StateDefinition state in equipment.States)
-            builder.AppendLine("・" + EquipmentStateText(state));
+        if (section == null && equipment.Buffs.Count > 0) builder.AppendLine("【装備効果】");
+        foreach (BuffDefinition buff in equipment.Buffs)
+            builder.AppendLine("・" + EquipmentBuffText(buff));
 
         if (equipment.WeaponModes.Count > 0)
         {

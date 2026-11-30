@@ -15,16 +15,16 @@ public static partial class SkillTextConverter
         rules.Add(EffectContentType.RestoreIfAnyRace, "自身の種族が《{0}》のいずれかの場合、さらに{1}を+{2}回復する。", @"[^《》【】。]+", RuleResourcePattern, RulePositivePattern);
         rules.Add(EffectContentType.NextNamedSkillAchievementFactor, "自身の次の一回の《{0}》による達成値は×{1}倍される。", RuleNamePattern, RuleFactorPattern);
         rules.Add(EffectContentType.ExcessRecoveryToStacks, "{0}が最大値を超過する場合、超過分を最大{1}まで《{2}》スタックとして永続付与する。", RuleResourcePattern, RulePositivePattern, RuleNamePattern);
-        rules.Add(EffectContentType.ChooseStateCategoriesToRemove, "自身に付与されている〈{0}〉及び〈{1}〉を{2}つまで選んで解除する。", RuleNamePattern, RuleNamePattern, RulePositivePattern);
+        rules.Add(EffectContentType.ChooseBuffCategoriesToRemove, "自身に付与されている〈{0}〉及び〈{1}〉を{2}つまで選んで解除する。", RuleNamePattern, RuleNamePattern, RulePositivePattern);
         rules.Add(EffectContentType.GainProgressionRewards, "{0}の経験値と決意を得る。", RulePositivePattern);
         rules.Add(EffectContentType.RollNamedTable, "自身は{0}ロールを{1}回行う。", RuleNamePattern, RulePositivePattern);
         rules.Add(EffectContentType.IncreaseSelectedStacks, "自身の状態スタックを{0}つ選んで{1}増加させる。", RulePositivePattern, RulePositivePattern);
-        rules.Add(EffectContentType.CategorySelfState, "自身が〈{0}〉なら《{1}》状態になる。", RuleNamePattern, RuleNamePattern);
-        rules.Add(EffectContentType.RaceSelfState, "自身が《{0}》なら《{1}》状態になる。", RuleNamePattern, RuleNamePattern);
+        rules.Add(EffectContentType.CategorySelfBuff, "自身が〈{0}〉なら《{1}》状態になる。", RuleNamePattern, RuleNamePattern);
+        rules.Add(EffectContentType.RaceSelfBuff, "自身が《{0}》なら《{1}》状態になる。", RuleNamePattern, RuleNamePattern);
         rules.Add(EffectContentType.NextCategoryCriticalDelta, "自身の次の{0}回の〈{1}〉によるクリティカルの目は{2}される。", RulePositivePattern, RuleNamePattern, RuleSignedPattern);
     }
 
-    private static void RegisterConsumableStates(RuleSection rules)
+    private static void RegisterConsumableBuffs(RuleSection rules)
     {
         rules.Add(EffectContentType.AreaMoveEncounterCheckBonus, "エリアの移動条件および特殊エンカウントの行為判定による達成値は{0}される。", RuleSignedPattern);
         rules.Add(EffectContentType.ClassFamilyCheckFactor, "自身の{0}系クラススキルによる達成値は×{1}倍される。", RuleNamePattern, RuleFactorPattern);

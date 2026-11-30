@@ -62,8 +62,8 @@ internal sealed class RulebookImportTests
         Assert.That(cells.Select(c => (c.Row, c.Column)), Is.EqualTo(new[] { (1, 2), (2, 1) }));
         var main = new StringWriter();
         var summons = new StringWriter();
-        var states = new StringWriter();
-        new DataBlockJsonExport().WriteCsv(main, summons, states, cells);
+        var buffs = new StringWriter();
+        new DataBlockJsonExport().WriteCsv(main, summons, buffs, cells);
         var records = System.Text.Json.Nodes.JsonNode.Parse(main.ToString()).AsArray();
         for (int i = 0; i < cells.Count; i++)
         {
@@ -75,7 +75,7 @@ internal sealed class RulebookImportTests
             Assert.That((string)group["Name"], Is.EqualTo("守り"));
             Assert.That((string)group["Effects"][0]["Parameters"][3], Is.EqualTo(i == 0 ? "+2" : "+5"));
         }
-        Assert.That(states.ToString(), Is.EqualTo("[]"));
+        Assert.That(buffs.ToString(), Is.EqualTo("[]"));
         Assert.That(summons.ToString(), Is.EqualTo("[]"));
     }
 
@@ -151,14 +151,14 @@ internal sealed class RulebookImportTests
     }
 
     [Test]
-    public void StateChoiceLabelsAndRewardTableNamesComeFromTheSource()
+    public void BuffChoiceLabelsAndRewardTableNamesComeFromTheSource()
     {
         const string source = "《試験》\n〈一般スキル〉\n【アクティブ効果】自身は《先見》状態になる。\n"
             + "先見効果：\n●見通す：未来についての出来事をGMの指定によって知る事が出来る。\n"
             + "●見定める：自身の次の2回の行為判定を3度振りどちらかの結果を選ぶ事が出来る。\n"
             + "【宝探しロール】1d6\n1～6：《記念品》×1";
         var data = SkillTextConverter.Parse(source);
-        var choices = data.States.Single().Effects.SelectMany(e => e.Contents).ToArray();
+        var choices = data.Buffs.Single().Effects.SelectMany(e => e.Contents).ToArray();
         Assert.That(choices[0].Parameters, Is.EqualTo(new[] { "見通す" }));
         Assert.That(choices[1].Parameters, Is.EqualTo(new[] { "見定める", "2", "3" }));
         var table = data.Skill.Effects.SelectMany(e => e.Contents).Single(c => c.Type == EffectContentType.RollNamedRewardTable);
@@ -169,16 +169,16 @@ internal sealed class RulebookImportTests
 
     [TestCase(false)]
     [TestCase(true)]
-    public void MixedStateContinuationRoutesEachSentenceOnce(bool skillFirst)
+    public void MixedBuffContinuationRoutesEachSentenceOnce(bool skillFirst)
     {
         const string heal = "対象を[スキル値10]*0.5で回復する。";
         const string exit = "パーティー全員は戦闘を離脱する。";
         const string header = "《試験》\n【アクティブ効果】自身は《合図》状態になる。\n合図効果：";
         var data = SkillTextConverter.Parse(header + "\n" + (skillFirst ? exit + heal : heal + exit));
-        Assert.That(data.States.Single().Effects.SelectMany(e => e.Contents).Select(c => c.Type),
+        Assert.That(data.Buffs.Single().Effects.SelectMany(e => e.Contents).Select(c => c.Type),
             Is.EqualTo(new[] { EffectContentType.HealPowerWithSkillValue }));
         Assert.That(data.Skill.Effects.SelectMany(e => e.Contents).Select(c => c.Type),
-            Is.EqualTo(new[] { EffectContentType.ApplyState, EffectContentType.WholePartyExit }));
+            Is.EqualTo(new[] { EffectContentType.ApplyBuff, EffectContentType.WholePartyExit }));
         Assert.That(JsonUtility.ToJson(SkillTextConverter.Parse(SkillTextConverter.Build(data))), Is.EqualTo(JsonUtility.ToJson(data)));
         Assert.Throws<InvalidOperationException>(() => SkillTextConverter.Parse(header + heal + exit));
     }
@@ -208,7 +208,7 @@ internal sealed class RulebookImportTests
         string prefix = "《試験》\n【" + heading + "】自身に付与されている〈フォーム〉状態";
         var canonical = SkillTextConverter.Parse(prefix + "を全て解除する。");
         var variant = SkillTextConverter.Parse(prefix + "は全て解除される。");
-        Assert.That(variant.Skill.Effects.Single().Contents.Single().Type, Is.EqualTo(EffectContentType.RemoveOwnStateCategories));
+        Assert.That(variant.Skill.Effects.Single().Contents.Single().Type, Is.EqualTo(EffectContentType.RemoveOwnBuffCategories));
         Assert.That(JsonUtility.ToJson(variant), Is.EqualTo(JsonUtility.ToJson(canonical)));
         Assert.That(SkillTextConverter.Build(variant), Does.Contain("〈フォーム〉状態を全て解除する。"));
     }

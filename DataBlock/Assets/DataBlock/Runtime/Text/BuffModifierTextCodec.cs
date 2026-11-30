@@ -6,7 +6,7 @@ using System.Text.RegularExpressions;
 
 public static partial class SkillTextConverter
 {
-    private static string EvasionStateModifierText(List<TriggerDefinition> triggers, EffectContent content)
+    private static string EvasionBuffModifierText(List<TriggerDefinition> triggers, EffectContent content)
     {
         if (content == null || content.Type != EffectContentType.AddEvasionResult || triggers.Count != 1 || triggers[0].Conditions.And.Count != 1 || triggers[0].Conditions.And[0].Type != ConditionType.ActionCategory) return null;
         string category = Args(triggers[0].Conditions.And[0].Parameters, 1, "ActionCategory")[0];
@@ -15,12 +15,12 @@ public static partial class SkillTextConverter
         return "〈" + category + "〉に対する自身の〈回避〉の達成値を" + amount + "減少させる。";
     }
 
-    private static string TimedAndCategoryStateModifierText(List<TriggerDefinition> t, EffectContent content)
+    private static string TimedAndCategoryBuffModifierText(List<TriggerDefinition> t, EffectContent content)
     {
         string rule = SemanticRuleOverrideText(new EffectDefinition { Type = EffectType.Passive, Triggers = t }, content, true);
         if (rule != null) return rule;
         if (content == null || t == null) return null;
-        if (content.Type == EffectContentType.MultiplyResourceCost && Matches(t, StateSkillCostTriggers().ToArray()))
+        if (content.Type == EffectContentType.MultiplyResourceCost && Matches(t, BuffSkillCostTriggers().ToArray()))
         {
             var p = Args(content.Parameters, 3, "MultiplyResourceCost"); Require(p[0] == "Self");
             return "スキルによる" + p[1] + "の消費量が×" + p[2] + "倍される。";
@@ -53,7 +53,7 @@ public static partial class SkillTextConverter
         return null;
     }
 
-    private static string BasicStateModifierText(EffectDefinition effect, EffectContent content)
+    private static string BasicBuffModifierText(EffectDefinition effect, EffectContent content)
     {
         var t = effect.Triggers; string[] p;
         if (content.Type == EffectContentType.MultiplyPowerByStacks)
@@ -79,7 +79,7 @@ public static partial class SkillTextConverter
         return null;
     }
 
-    private static string AttributeStateModifierText(List<TriggerDefinition> triggers, EffectContent content)
+    private static string AttributeBuffModifierText(List<TriggerDefinition> triggers, EffectContent content)
     {
         if (content == null || triggers == null || triggers.Count != 1 || !ValidTrigger(triggers[0])) return null;
         if (content.Type != EffectContentType.MultiplyAttackComponent) return null;
@@ -91,13 +91,13 @@ public static partial class SkillTextConverter
         return "自身の〈" + category + "〉による攻撃に属性Bによる威力がある場合、属性威力を×" + p[1] + "倍する。";
     }
 
-    private static string DamageRecoveryStateModifierText(List<TriggerDefinition> t, EffectContent content)
+    private static string DamageRecoveryBuffModifierText(List<TriggerDefinition> t, EffectContent content)
     {
         if (content == null || content.Type != EffectContentType.AddActionResult || !Matches(t, Trigger(TriggerTiming.ActionResult, Condition(ConditionType.ActionSource, "Self")))) return null;
         return "自身のあらゆる行為判定の達成値は" + Signed(Args(content.Parameters, 1, "AddActionResult")[0]) + "加算される。";
     }
 
-    private static string DefenseStateModifierText(List<TriggerDefinition> triggers, EffectContent content)
+    private static string DefenseBuffModifierText(List<TriggerDefinition> triggers, EffectContent content)
     {
         if (content == null || content.Type != EffectContentType.IgnoreDefenseForCategories) return null;
         var p = Args(content.Parameters, 3, "IgnoreDefenseForCategories"); Require(p[0] == "Self" && Matches(triggers, Trigger(TriggerTiming.Always)));

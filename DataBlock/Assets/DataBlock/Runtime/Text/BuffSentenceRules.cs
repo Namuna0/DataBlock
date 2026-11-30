@@ -1,6 +1,6 @@
 public static partial class SkillTextConverter
 {
-    private static void RegisterStateRules(RuleSection rules)
+    private static void RegisterBuffRules(RuleSection rules)
     {
         rules.Add(EffectContentType.ExtraDamagePerStack, "自身のあらゆる与ダメージに追加で([スタック]*{0})倍のダメージを与える。", RuleFactorPattern);
         rules.Add(EffectContentType.RecoverAdditionalDamage, "自身はこの追加ダメージ分の{0}を回復する。", RuleResourcePattern);
@@ -9,7 +9,7 @@ public static partial class SkillTextConverter
         rules.Add(EffectContentType.ReceivedResourceRecoveryFactor, "自身が受けるリソースの回復効果が×{0}倍される。", RuleFactorPattern);
         rules.Add(EffectContentType.SuppressEnemyTraitAtStack, "スタック数{0}：敵の特性《{1}》を無効にする。", RulePositivePattern, RuleNamePattern);
         rules.Add(EffectContentType.ApplierAlwaysSucceedsOnCategory, "バフの付与者が自身を対象に〈{0}〉を宣言する時、発動ロールは達成値とダイス目に関わらず成功扱いとなる。", RuleNamePattern);
-        rules.Add(EffectContentType.DenyEffectAndStateRemoval, "自身は〈{0}〉効果も《{1}》状態の解除も受ける事は出来ない。", RuleNamePattern, RuleNamePattern);
+        rules.Add(EffectContentType.DenyEffectAndBuffRemoval, "自身は〈{0}〉効果も《{1}》状態の解除も受ける事は出来ない。", RuleNamePattern, RuleNamePattern);
         rules.Add(EffectContentType.ScaleSummonedCharacterStat, "自身の召喚するキャラクターの{0}は{1}倍される。", RuleNamePattern, RuleFactorPattern);
         rules.AddOverride(EffectContentType.CategoryAchievementScale, "自身の〈{0}〉による達成値は×{1}倍される。", RuleNamePattern, RuleFactorPattern);
         rules.Add(EffectContentType.LootRollOnStackGain, "《{0}》を得る度に{1}{2}回", RuleNamePattern, RewardRollNamePattern, RulePositivePattern);
@@ -50,7 +50,7 @@ public static partial class SkillTextConverter
         rules.Add(EffectContentType.ActionBonusFromStack, "自身の行為判定は+[スタック]×{0}加算される。", RulePositivePattern);
         rules.Add(EffectContentType.RemoveAfterActionRoll, "行為判定の後、この効果は解除される。");
         rules.Add(EffectContentType.BlockDeclarationsByStackThreshold, "スタックが(最大{0}+最大{1})*{2}を上回る時、自身はあらゆる宣言を行う事が出来なくなる。", RuleResourcePattern, RuleResourcePattern, RuleFactorPattern);
-        rules.Add(EffectContentType.ProhibitCategoriesOnStateTurn, "この状態の{0}ターン目、自身は〈{1}〉を発動できなくなる。", RulePositivePattern, RuleNamePattern);
+        rules.Add(EffectContentType.ProhibitCategoriesOnBuffTurn, "この状態の{0}ターン目、自身は〈{1}〉を発動できなくなる。", RulePositivePattern, RuleNamePattern);
         rules.AddOverride(EffectContentType.StackMaxResourceProgression, "自身の{0}最大値は×{1}倍→×{2}倍→×{3}倍→×{4}倍と減少する。(最大×{5}倍まで)", RuleResourcePattern, RuleFactorPattern, RuleFactorPattern, RuleFactorPattern, RuleFactorPattern, RuleFactorPattern);
         rules.AddOverride(EffectContentType.StackPowerProgression, "自身の〈{0}〉による威力がスタックに応じて{1}倍→{2}倍→×{3}倍と増加する。(最大{4}倍まで)", RuleNamePattern, RuleFactorPattern, RuleFactorPattern, RuleFactorPattern, RuleFactorPattern);
         rules.AddOverride(EffectContentType.EitherSelectedWeaponCategoryPower, "〈{0}〉または〈{1}〉の選択を条件に、〈{2}〉を発動する時、威力は{3}倍される。", RuleNamePattern, RuleNamePattern, RuleNamePattern, RuleFactorPattern);
@@ -60,15 +60,15 @@ public static partial class SkillTextConverter
         rules.Add(EffectContentType.GainStacksOnCategoryFumble, "〈{0}〉及び〈{1}〉発動ロールがファンブルした時、さらにこのスタックは{2}される。", RuleNamePattern, RuleNamePattern, RuleSignedPattern);
         rules.Add(EffectContentType.InvalidateCategoryNearThreshold, "自身に対する〈{0}〉の達成値が目標値{1}以下の時、自身に対する〈{2}〉は無効化される。", RuleNamePattern, RuleSignedPattern, RuleNamePattern);
         rules.Add(EffectContentType.UseSelectedWeaponProperties, "選択した〈{0}〉と同等の武器威力、効果として使用可能。", RuleNamePattern);
-        rules.Add(EffectContentType.UseStateWeaponForCategory, "自身は〈{0}〉を装備している物と同等の扱いとなり、この状態を武器として選択する時、〈{1}〉の発動するなら武器威力として{2}を与えることができる。", RuleNamePattern, RuleNamePattern, ArithmeticPattern);
-        rules.Add(EffectContentType.EquipStateWeaponFormula, "自身は〈{0}〉を装備している物と同等の扱いとなり、この状態を武器として選択する時、武器威力として{1}のダメージを与えることができる。", RuleNamePattern, ArithmeticPattern);
+        rules.Add(EffectContentType.UseBuffWeaponForCategory, "自身は〈{0}〉を装備している物と同等の扱いとなり、この状態を武器として選択する時、〈{1}〉の発動するなら武器威力として{2}を与えることができる。", RuleNamePattern, RuleNamePattern, ArithmeticPattern);
+        rules.Add(EffectContentType.EquipBuffWeaponFormula, "自身は〈{0}〉を装備している物と同等の扱いとなり、この状態を武器として選択する時、武器威力として{1}のダメージを与えることができる。", RuleNamePattern, ArithmeticPattern);
         rules.Add(EffectContentType.ReleaseToChooseEffect, "任意のタイミングでこの状態を解除して次の効果を得る事が出来る。");
         rules.Add(EffectContentType.RevealFutureByGM, "{0}：未来についての出来事をGMの指定によって知る事が出来る。", RuleNamePattern);
         rules.Add(EffectContentType.ChooseNextRollResult, "{0}：自身の次の{1}回の行為判定を{2}度振りどちらかの結果を選ぶ事が出来る。", RuleNamePattern, RulePositivePattern, RulePositivePattern);
-        rules.Add(EffectContentType.ResourceLossOnStateRemoval, "対象に付与された《{0}》状態が解除される時。スキル値{1}*[{2}]の{3}を失う。", RuleNamePattern, @"[0-9]+", RuleNamePattern, RuleResourcePattern);
+        rules.Add(EffectContentType.ResourceLossOnBuffRemoval, "対象に付与された《{0}》状態が解除される時。スキル値{1}*[{2}]の{3}を失う。", RuleNamePattern, @"[0-9]+", RuleNamePattern, RuleResourcePattern);
         rules.Add(EffectContentType.SnapshotPowerOnApply, "（威力の算出は付与の際に行われる）");
         rules.Add(EffectContentType.CapStacksRemovedPerEffect, "この状態は効果によって{0}スタックずつしか解除されない。", RulePositivePattern);
-        rules.Add(EffectContentType.SetTwoResourcesAndStatesAtBattleEnd, "戦闘終了後、自身の{0}と{1}は{2}になり。《{3}》及び《{4}》状態になる。", RuleResourcePattern, RuleResourcePattern, @"[0-9]+", RuleNamePattern, RuleNamePattern);
+        rules.Add(EffectContentType.SetTwoResourcesAndBuffsAtBattleEnd, "戦闘終了後、自身の{0}と{1}は{2}になり。《{3}》及び《{4}》状態になる。", RuleResourcePattern, RuleResourcePattern, @"[0-9]+", RuleNamePattern, RuleNamePattern);
         rules.Add(EffectContentType.IgnoreCategoryEffects, "自身は〈{0}〉による効果を無効にする。", RuleNamePattern);
         rules.Add(EffectContentType.StackDamageOnTurnAfterApplication, "この状態付与から{0}回目のターン開始時自身はスタック分のダメージを受ける。", RulePositivePattern);
         rules.Add(EffectContentType.RemoveWhenEitherWeaponUnequipped, "〈{0}〉または〈{1}〉の装備が解除された時、このバフも解除される。", RuleNamePattern, RuleNamePattern);
@@ -86,23 +86,23 @@ public static partial class SkillTextConverter
         rules.AddOverride(EffectContentType.OutgoingCategoryDamage, "〈{0}〉による与ダメージが×{1}倍される。", RuleNamePattern, RuleFactorPattern);
         rules.AddOverride(EffectContentType.MeleeOrCategoryIncomingDamage, "自身は同じグループの接近状態のキャラクター及び〈{0}〉からの被ダメージが×{1}倍される。", RuleNamePattern, RuleFactorPattern);
         rules.AddOverride(EffectContentType.ActionCategoryActivationTargetFactor, "自身の〈{0}〉による発動ロールの目標値は×{1}倍される。", RuleNamePattern, RuleFactorPattern);
-        rules.Add(EffectContentType.DamageAndStateOverStacks, "スタックが{0}を超えた時、自身は{1}の{2}ダメージを受け、{3}ターンの間《{4}》状態になる。", @"[0-9]+", @"[0-9]+", RuleResourcePattern, RulePositivePattern, RuleNamePattern);
+        rules.Add(EffectContentType.DamageAndBuffOverStacks, "スタックが{0}を超えた時、自身は{1}の{2}ダメージを受け、{3}ターンの間《{4}》状態になる。", @"[0-9]+", @"[0-9]+", RuleResourcePattern, RulePositivePattern, RuleNamePattern);
         rules.Add(EffectContentType.MayRefuseGroupMelee, "自身は{0}体以上の敵から《{1}》状態になる時、その接近を無効にしても良い。", RulePositivePattern, RuleNamePattern);
         rules.Add(EffectContentType.TurnStartResourceDelta, "自身は毎ターン開始時に{0}が{1}される。", RuleResourcePattern, RuleSignedPattern);
         rules.Add(EffectContentType.SnapshotRecipientsAndPower, "対象選択と威力の算出は付与の際に行われる。");
         rules.Add(EffectContentType.ExpireAfterTriggeredAttack, "効果による攻撃後、この状態は解除される。");
-        rules.Add(EffectContentType.ProhibitStateCategoryDeclarations, "自身は〈{0}〉を宣言する事は出来ない。", RuleNamePattern);
+        rules.Add(EffectContentType.ProhibitBuffCategoryDeclarations, "自身は〈{0}〉を宣言する事は出来ない。", RuleNamePattern);
         rules.Add(EffectContentType.DeclarationCostsPaidByHolder, "消費リソースなども自身が支払う。");
-        rules.Add(EffectContentType.RollStatusCleanup, "{0}ロールによる状態を全て解除する。", RuleNamePattern);
+        rules.Add(EffectContentType.RollBuffCleanup, "{0}ロールによる状態を全て解除する。", RuleNamePattern);
         rules.Add(EffectContentType.ExpireOnApplierNamedSkillSuccess, "付与者が《{0}》発動に成功後、この状態は解除される。", RuleNamePattern);
         rules.Add(EffectContentType.MustIncludeApplier, "自身がキャラクターを選択する時、付与者を含めて選択する必要がある。");
         rules.Add(EffectContentType.ExpireOnCategoryActivation, "〈{0}〉効果を発動するとこの効果は解除される。", RuleNamePattern);
         rules.Add(EffectContentType.CannotDeclareSkills, "自身はスキルを宣言できない。");
-        rules.Add(EffectContentType.AllowNoStateEffect, "効果無し。");
+        rules.Add(EffectContentType.AllowNoBuffEffect, "効果無し。");
         rules.Add(EffectContentType.ReplaceEveryAbilityBonus, "自身のあらゆる能力値Bは{0}になる。", @"[0-9]+");
         rules.Add(EffectContentType.CategoryImmunityToPosition, "自身は《{0}》状態を無効にする。", RuleNamePattern);
         rules.Add(EffectContentType.IncreasedStacksAfterLoss, "その後スタックは{0}される。", RuleSignedPattern);
-        rules.Add(EffectContentType.PermanentStateAtStacks, "このスタックが{0}になる時、自身は永続的に《{1}》状態になる。", RulePositivePattern, RuleNamePattern);
+        rules.Add(EffectContentType.PermanentBuffAtStacks, "このスタックが{0}になる時、自身は永続的に《{1}》状態になる。", RulePositivePattern, RuleNamePattern);
         rules.Add(EffectContentType.ReceiveAttackAtRemoval, "自身はこの状態が解除される時、{0}の威力の攻撃を受ける。", ArithmeticPattern);
         rules.Add(EffectContentType.CannotRespondWithTwoCategories, "自身はこの効果に対して〈{0}〉及び〈{1}〉を宣言する事は出来ない。", RuleNamePattern, RuleNamePattern);
         rules.Add(EffectContentType.ImmuneToTwoCategories, "自身は〈{0}〉及び〈{1}〉による効果を無効にする。", RuleNamePattern, RuleNamePattern);
@@ -142,13 +142,13 @@ public static partial class SkillTextConverter
         rules.Add(EffectContentType.ExpireOnApplierSuccess, "付与者が〈{0}〉発動に成功後、この状態は解除される。", RuleNamePattern);
         rules.Add(EffectContentType.ConsumeStacksAfterEffect, "効果適用後、この状態は{0}スタック減少する。", RulePositivePattern);
         rules.Add(EffectContentType.ExpireAfterEffect, "効果適用後この効果は解除される。");
-        rules.Add(EffectContentType.ExpireOnMeleeOrSelectedState, "自身が《{0}》によって選択したキャラクターと接近状態になった時、または、そのキャラクターが《{1}》状態になった時、この状態は解除される。", RuleNamePattern, RuleNamePattern);
+        rules.Add(EffectContentType.ExpireOnMeleeOrSelectedBuff, "自身が《{0}》によって選択したキャラクターと接近状態になった時、または、そのキャラクターが《{1}》状態になった時、この状態は解除される。", RuleNamePattern, RuleNamePattern);
         rules.Add(EffectContentType.CannotDeclareActive, "自身はアクティブ効果を宣言できない。");
         rules.AddOverride(EffectContentType.SeveralStatChecksFactor, "自身の{0}, {1}, {2}による達成値は×{3}倍される。", RuleNamePattern, RuleNamePattern, RuleNamePattern, RuleFactorPattern);
         rules.AddOverride(EffectContentType.CategoryListCheckAddition, "自身の〈{0}〉, 〈{1}〉, 〈{2}〉の達成値は{3}加算される。", RuleNamePattern, RuleNamePattern, RuleNamePattern, RuleSignedPattern);
-        rules.AddOverride(EffectContentType.StateBonusAddition, "自身の{0}が{1}加算される。", RuleNamePattern, @"[+-][0-9]+(?:\.[0-9]+)?");
-        rules.AddOverride(EffectContentType.StateStatFactor, "自身の{0}は×{1}倍される。", @"(?:生命|精神|筋力|知力|魔力|器用|敏捷|感知|魅力|幸運)", RuleFactorPattern);
-        rules.Add(EffectContentType.PreventEnemyStateApplications, "敵から受ける〈{0}〉付与を{1}回無効にする。", RuleNamePattern, RulePositivePattern);
+        rules.AddOverride(EffectContentType.BuffBonusAddition, "自身の{0}が{1}加算される。", RuleNamePattern, @"[+-][0-9]+(?:\.[0-9]+)?");
+        rules.AddOverride(EffectContentType.BuffStatFactor, "自身の{0}は×{1}倍される。", @"(?:生命|精神|筋力|知力|魔力|器用|敏捷|感知|魅力|幸運)", RuleFactorPattern);
+        rules.Add(EffectContentType.PreventEnemyBuffApplications, "敵から受ける〈{0}〉付与を{1}回無効にする。", RuleNamePattern, RulePositivePattern);
         rules.Add(EffectContentType.CannotBeSelectedByActive, "自身はアクティブスキルによる効果の選択対象にならなくなる。");
         rules.Add(EffectContentType.RecoveryOnAttackBySkillValue, "自身が攻撃を受けた時、{0}が(スキル値{1})*{2}回復する。", RuleResourcePattern, @"[0-9]+", RuleFactorPattern);
         rules.AddOverride(EffectContentType.CounterResultByCategory, "自身が〈{0}〉に対してカウンターを宣言する時、達成値は×{1}倍される。", RuleNamePattern, RuleFactorPattern);
@@ -170,7 +170,7 @@ public static partial class SkillTextConverter
         rules.Add(EffectContentType.NegateSameGroupEffectsExceptWeapons, "〈{0}〉及び〈{1}〉を除く、自身または自身を対象にする同じ接近グループを条件とする効果を無効にする。", RuleNamePattern, RuleNamePattern);
         rules.Add(EffectContentType.ReceiveDelayedEnemyTurnAttack, "付与されてから次の敵のターン開始時、自身はスキル値{0}の武器攻撃で攻撃される。", RulePositivePattern);
         rules.Add(EffectContentType.BlockRevivalAndSetResource, "自身は〈{0}〉効果も《{1}》状態の解除も受ける事は出来ない。{2}は{3}になる。", RuleNamePattern, RuleNamePattern, RuleResourcePattern, @"[0-9]+");
-        rules.Add(EffectContentType.UseStateAsWeapon, "{0}の武器威力として使用可能。", ArithmeticPattern);
+        rules.Add(EffectContentType.UseBuffAsWeapon, "{0}の武器威力として使用可能。", ArithmeticPattern);
         rules.Add(EffectContentType.ProtectIncomingCategoriesFromInvalidation, "自身への〈{0}〉及び〈{1}〉は他の効果によって無効にすることはできない。", RuleNamePattern, RuleNamePattern);
         rules.Add(EffectContentType.OwnTurnElementDamage, "自身は自身のターン開始時{0}の{1}属性ダメージを受ける。", ArithmeticPattern, @"[炎火水電冷風土光闇雷]");
         rules.Add(EffectContentType.WaiveMeleeBelowCost, "自身が{0}{1}以下の〈{2}〉を宣言する時、接近状態による条件を満たさずに発動できる。", RuleResourcePattern, RulePositivePattern, RuleNamePattern);
@@ -179,7 +179,7 @@ public static partial class SkillTextConverter
         rules.AddOverride(EffectContentType.SetFixedBonusStat, "自身の[{0}]は{1}に固定される。", RuleNamePattern, @"[0-9]+(?:\.[0-9]+)?");
         rules.AddOverride(EffectContentType.StackCapFromPossessedItems, "このスタックは自身が所持している〈{0}〉及び〈{1}〉の合計個数を越えない。", RuleNamePattern, RuleNamePattern);
         rules.AddOverride(EffectContentType.ReduceCostPerSpentItem, "〈{0}〉による消費{1}は消費した《{2}》×{3}の数、減少する。", RuleNamePattern, RuleResourcePattern, RuleNamePattern, RulePositivePattern);
-        rules.Add(EffectContentType.ImmuneToTargetingAndState, "自身はあらゆる対象から〈{0}〉の対象にならず《{1}》状態を無効する。", RuleNamePattern, RuleNamePattern);
+        rules.Add(EffectContentType.ImmuneToTargetingAndBuff, "自身はあらゆる対象から〈{0}〉の対象にならず《{1}》状態を無効する。", RuleNamePattern, RuleNamePattern);
         rules.Add(EffectContentType.UseGrantedWeaponDefinition, "対象はこの特性のパッシブ効果記載の武器装備している扱いとなり、その武器威力を扱うことが出来る。");
         rules.Add(EffectContentType.EquipArmorWithApplierDefense, "〈{0}〉、装備部位「{1}」装備している物と同等の扱いとなり、付与者と同等の防御点が加算される。", RuleNamePattern, RuleNamePattern);
         rules.Add(EffectContentType.MayCancelAnyTargeting, "自身はあらゆる効果の選択対象を無効にできる。");
@@ -200,8 +200,8 @@ public static partial class SkillTextConverter
         rules.Add(EffectContentType.ApplierTurnAttack, "付与者のターン開始時に付与者がこの状態の対象を{0}の威力で攻撃する。（付与者の現在のステータスを参照）", RuleFormulaPattern);
         rules.AddOverride(EffectContentType.CappedStackPower, "自身の〈{0}〉による威力は×{1}倍されてゆく。（最大×{2}倍）", RuleNamePattern, RuleFormulaPattern, RuleFactorPattern);
         rules.AddOverride(EffectContentType.ApplierAttributePower, "自身は〈{0}〉かつ〈{1}〉に{2}の属性威力が追加される。（加算値は威力の算出時に付与したキャラクターのステータスを参照する）", RuleNamePattern, RuleNamePattern, RuleFormulaPattern);
-        rules.Add(EffectContentType.WeaponHitRaceState, "自身の〈{0}〉による武器攻撃が命中した時、対象の種族が〈{1}〉のいずれかなら、《{2}》状態を{3}ターン付与する。", RuleNamePattern, RuleNamePattern, RuleNamePattern, RulePositivePattern);
-        rules.AddOverride(EffectContentType.WeaponPowerAgainstState, "自身の〈{0}〉による武器攻撃の前から対象が《{1}》状態の時、その攻撃の威力は×{2}倍される。", RuleNamePattern, RuleNamePattern, RuleFactorPattern);
+        rules.Add(EffectContentType.WeaponHitRaceBuff, "自身の〈{0}〉による武器攻撃が命中した時、対象の種族が〈{1}〉のいずれかなら、《{2}》状態を{3}ターン付与する。", RuleNamePattern, RuleNamePattern, RuleNamePattern, RulePositivePattern);
+        rules.AddOverride(EffectContentType.WeaponPowerAgainstBuff, "自身の〈{0}〉による武器攻撃の前から対象が《{1}》状態の時、その攻撃の威力は×{2}倍される。", RuleNamePattern, RuleNamePattern, RuleFactorPattern);
         rules.AddOverride(EffectContentType.AllBonusStatsMultiplier, "自身のすべての能力値Bは×{0}倍される。", RuleFactorPattern);
         rules.Add(EffectContentType.UsePartnerMeleeGroup, "自身の《{0}》および接近グループの判定は選択したキャラクターに委ねられる。", RuleNamePattern);
         rules.Add(EffectContentType.UsePartnerStat, "自身が参照する{0}は被騎乗キャラクターの物に置き換わる。", @"[^\s〈〉《》。\[\]]+B");

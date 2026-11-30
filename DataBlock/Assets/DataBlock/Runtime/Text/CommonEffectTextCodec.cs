@@ -11,8 +11,8 @@ internal static partial class CommonEffectTextCodec
         new Dictionary<(string, string), string>
         {
             { ("ItemConsumedAsCost", "RepeatActive"), "RefundConsumedItems" },
-            { ("ItemConsumedAsCost", "OwnState"), "RefundConsumedItems" },
-            { ("ItemMeleeAction", "DamageFactor"), "TargetEntersTimedState" },
+            { ("ItemConsumedAsCost", "OwnBuff"), "RefundConsumedItems" },
+            { ("ItemMeleeAction", "DamageFactor"), "TargetEntersTimedBuff" },
             { ("WeaponMultiHit", "ExtraElementAttack"), "CannotReduceDamage" },
             { ("Always", "OptionalNamedRoll"), "GainResourceOnSuccess" }
         };
@@ -168,7 +168,7 @@ internal static partial class CommonEffectTextCodec
         match = M(text, @"^(自身)が〈([^〉]+)〉を発動した時[、,]\s*《([^》]+)》状態を([0-9]+)スタック得る[。.]?$");
         if (match.Success)
         {
-            effect = Effect(EffectContentType.GainStateStacksOnAction,
+            effect = Effect(EffectContentType.GainBuffStacksOnAction,
                 ActorKey(match.Groups[1].Value), match.Groups[2].Value, match.Groups[3].Value,
                 Number(match.Groups[4].Value, 1, "獲得スタック数").ToString(CultureInfo.InvariantCulture));
             return true;
@@ -195,13 +195,13 @@ internal static partial class CommonEffectTextCodec
         return effect != null;
     }
 
-    internal static string AbilityCheckMultiplierText(IEnumerable<string> stats, string factor, bool state = false)
+    internal static string AbilityCheckMultiplierText(IEnumerable<string> stats, string factor, bool buff = false)
     {
         var names = stats.Select(stat => "[" + Token(stat, "判定能力値", "[]、,。") + "]").ToList();
         if (names.Count == 0 || !M(Need(factor, "達成値倍率"), "^" + MathFormula + "$").Success)
             throw new InvalidOperationException("行為判定の能力値と倍率を指定してください。");
-        return string.Join(state ? "及び" : "および", names) +
-            (state ? "による行為判定の達成値は×" : "による行為判定を行う際、達成値が×") + factor + "倍される。";
+        return string.Join(buff ? "及び" : "および", names) +
+            (buff ? "による行為判定の達成値は×" : "による行為判定を行う際、達成値が×") + factor + "倍される。";
     }
 
     internal static string Write(EffectContent effect)
@@ -264,9 +264,9 @@ internal static partial class CommonEffectTextCodec
                 PositiveDecimal(parameters[2], "威力倍率");
                 return Actor(parameters[0]) + "の〈" + parameters[1] + "〉による威力が×" +
                     parameters[2] + "倍される。";
-            case EffectContentType.GainStateStacksOnAction:
-                parameters = Args(effect.Parameters, 4, "GainStateStacksOnAction");
-                RequireSelf(parameters[0], "GainStateStacksOnAction");
+            case EffectContentType.GainBuffStacksOnAction:
+                parameters = Args(effect.Parameters, 4, "GainBuffStacksOnAction");
+                RequireSelf(parameters[0], "GainBuffStacksOnAction");
                 Token(parameters[1], "行動カテゴリー", "〈〉,、");
                 Token(parameters[2], "状態名", "《》：:");
                 return Actor(parameters[0]) + "が〈" + parameters[1] + "〉を発動した時、《" +

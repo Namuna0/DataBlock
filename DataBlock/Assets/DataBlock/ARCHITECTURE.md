@@ -29,7 +29,7 @@
 
 装備、アイテム、スキル、エネミーの行動、召喚、状態は、効果の種類と引数を `EffectContent` で保持します。たとえば「防御点+17」は、どのデータでも `ModifyStat` と `["Self", "防御点", "Add", "+17"]` になります。効果の適用箇所は装備欄、設置欄、スキルの発動タイミング、スパイクなどの親データで指定します。装備に付いた《効果名》はその装備内に保持します。
 
-効果単体の読取・再構築には `CommonEffectTextCodec` を使います。条件付きの操作、選択武器による補正、出目表の文型はそれぞれ共通の実装に追加します。状態の定義にはすべての所有元で `StateDefinition` を使います。新しい文型は、異なる所有元で効果の種類と引数が一致し、テキストとJSONを往復できることを確認してください。
+効果単体の読取・再構築には `CommonEffectTextCodec` を使います。条件付きの操作、選択武器による補正、出目表の文型はそれぞれ共通の実装に追加します。状態の定義にはすべての所有元で `BuffDefinition` を使います。スキル・装備・エリアの付与状態は `Buffs` に保持し、共通定義を `buff.json` に出力します。新しい文型は、異なる所有元で効果の種類と引数が一致し、テキストとJSONを往復できることを確認してください。
 
 ## エネミーテキスト
 
@@ -147,9 +147,9 @@ SkillCatalog catalog = SkillCatalog.FromShards(shards);
 
 ### 一般スキル
 
-- `HasFreeHand`は少なくとも片手が素手であることを表します。`SkillAttack`の`[対象, IgnoreOwnStateCategory, カテゴリー, 威力式]`は、この一撃の間だけ使用者に付与された該当カテゴリーの効果を無視します。
+- `HasFreeHand`は少なくとも片手が素手であることを表します。`SkillAttack`の`[対象, IgnoreOwnBuffCategory, カテゴリー, 威力式]`は、この一撃の間だけ使用者に付与された該当カテゴリーの効果を無視します。
 - クリティカル時の回復量は`MultiplyRecovery`、ファンブル時の対象への固定ダメージは`Damage`で保持します。スパイクの`AddTargetValue`は各段階で元の発動ロール目標値に加算します。GMまたはエリアが指定する目標値もそのまま残します。
-- `ApplyPermanentLinkedStates`と`RemoveLinkedStates`の引数は順に「自身の状態名」「相手の状態名」です。付与時に選んだ1体を相手として記録し、解除時にはその組を参照します。`UsePartnerMeleeGroup`、`UsePartnerStat`、`SharePartnerAreaEligibility`、`FollowPartnerBattleExit`はいずれも保持者から同じ相手を参照します。
+- `ApplyPermanentLinkedBuffs`と`RemoveLinkedBuffs`の引数は順に「自身の状態名」「相手の状態名」です。付与時に選んだ1体を相手として記録し、解除時にはその組を参照します。`UsePartnerMeleeGroup`、`UsePartnerStat`、`SharePartnerAreaEligibility`、`FollowPartnerBattleExit`はいずれも保持者から同じ相手を参照します。
 
 ### 基本の条件・効果
 
@@ -171,7 +171,7 @@ SkillCatalog catalog = SkillCatalog.FromShards(shards);
 ### 複合属性・追加ロール・召喚
 
 - 複合属性の`SkillAttack`: `[対象, ElementalWeapon, スキル値, 属性威力式, 属性1, 属性2, ...]`。
-- 拡張対象は`AllAllies`、`AllEnemiesExceptSelf`、`AllWithState:<状態名>`を共通利用します。
+- 拡張対象は`AllAllies`、`AllEnemiesExceptSelf`、`AllWithBuff:<状態名>`を共通利用します。
 - `SetAttackComponent` / `MultiplyAttackComponent`: `[AttributePower, 値]`。
 - `SetAttackRule`: 防御無視は`[Defense, Ignore]`、応答禁止は`[Response, カテゴリー, Prohibit]`。
 - `RollDice`: `[ロールID, 式]`、対応する`RollResult`: `[ロールID, 出目]`。同じ出目に複数効果を関連付けられ、`1dN`では1～Nの範囲に制限します。
@@ -201,7 +201,7 @@ SkillCatalog catalog = SkillCatalog.FromShards(shards);
 - `ConditionTextCodec`: 習得・宣言・対象選択・反応条件。
 - `SkillEffectReaders` / `SkillContentTextCodec` / `SkillTriggerTextCodec`: 効果文の解析、意味データの書出し、イベント条件。
 - `SkillModifierTextCodec` / `SkillSpikeTextCodec`: 補正の対象と、段階ごとの置換。
-- `StateTextCodec` / `StateEffectTextCodec` / `StateModifierTextCodec`: 状態の効果・イベント・補正。
+- `BuffTextCodec` / `BuffEffectTextCodec` / `BuffModifierTextCodec`: 状態の効果・イベント・補正。
 - `SemanticRuleTextCodec`: 名前や数値を引数として扱う共通文型表。
 - `CharacterRuleTextCodec`: エリア・種族選択・配分・報酬・パーティー条件の意味データ。
 - `SkillEffectValidation` / `SkillDataValidation`: 効果内の整合性と、状態・召喚をまたぐ参照の整合性。

@@ -15,7 +15,7 @@
 | 宝探しの目 | 既存 `ModifyStat` で「一日の採取回数上限」を加算。エリア内の追加採取である `AddAreaGathering` とは区別。 |
 | 勇敢 | 既存 `AddActionResult`・`MultiplyDamageTaken` を使用し、戦闘開始からのターン範囲を条件として追加。「および」の改行は1文として解釈。 |
 | 持久力 | 既存 `ModifyStat / Multiply` によるSP最大値倍率。スパイクも同じ補正の置換。 |
-| ハイランダー | 既存 `RemoveState` にカテゴリ指定・全解除の引数形式を追加。〈行動阻害, スネア〉のいずれかのカテゴリを持つ状態が宣言条件で、該当する状態は全て解除。個別の状態名《…》とは区別。 |
+| ハイランダー | 既存 `RemoveBuff` にカテゴリ指定・全解除の引数形式を追加。〈行動阻害, スネア〉のいずれかのカテゴリを持つ状態が宣言条件で、該当する状態は全て解除。個別の状態名《…》とは区別。 |
 | 不屈の胆力のHP条件 | 既存 `ResourceValue / Self / HP / AtMost / 0`。HPを1にする処理は回復量1とは異なるため新定義。 |
 | ハクィナス教徒の威力 | 既存 `MultiplyPower` と `ActionCategory`。回復量倍率は独立した新定義とし、スパイクは両方を置換。 |
 | 各種スパイク | 既存 `SetModifier` を拡張し、基本補正を意味上の対象で特定して値を置換。上昇分を重ねて加算・乗算する扱いにはしない。 |
@@ -31,7 +31,7 @@
 
 - `CheckContext = 44`: `[Activation]`、`[Environment]`、`[Crafting, 装備カテゴリ...]`。制作カテゴリは候補のいずれか。
 - `BattleTurnRange = 45`: `[開始ターン, 終了ターン]`。戦闘開始を1とし、両端を含む。
-- `OwnStateCategories = 46`: `[Any, 状態カテゴリ...]`。該当状態を1つ以上受けている条件。
+- `OwnBuffCategories = 46`: `[Any, 状態カテゴリ...]`。該当状態を1つ以上受けている条件。
 - 既存 `ActivationLimit`: `[Battle, 回数]` を追加。
 - 既存 `RollResult`: 宣言条件の `[Activation, NormalFailure]` を追加。既存の追加ダイス用形式は維持。
 - 既存 `EffectKind`: 回復量補正の `[RestoreResource]` を追加。
@@ -43,7 +43,7 @@
 - `SkipRoll = 35`: `[Self, ロール種別, Optional, ThisResolution]`。今回の処理に限り、指定ロールを任意で省略。
 - `LimitAcquisition = 36`: `[Self, RaceSelection, スキルカテゴリ, 上限]`。0は選択禁止。種族別名の追加から習得権を自動推論しない。
 - `RaceAlias = 37`: `[Self, 追加の種族カテゴリ]`。元の種族を置換せず追加扱い。
-- 既存 `RemoveState`: `[Self, Categories, All, 状態カテゴリ...]` を追加。いずれかのカテゴリを持つ状態を全解除。
+- 既存 `RemoveBuff`: `[Self, Categories, All, 状態カテゴリ...]` を追加。いずれかのカテゴリを持つ状態を全解除。
 
 ### EffectContentType
 

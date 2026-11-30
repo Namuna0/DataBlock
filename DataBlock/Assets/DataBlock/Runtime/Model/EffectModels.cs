@@ -67,7 +67,7 @@ public enum TriggerTiming
     /// <summary>回避の達成値を算出する時に適用する。</summary>
     EvasionResult = 2,
     /// <summary>状態が解除された時に適用する。</summary>
-    StateRemoved = 3,
+    BuffRemoved = 3,
     /// <summary>武器攻撃を行った後に適用する。</summary>
     AfterWeaponAttack = 4,
     /// <summary>スキルの処理が終了した後に適用する。</summary>
@@ -77,7 +77,7 @@ public enum TriggerTiming
     /// <summary>効果が発動する直前に適用する。</summary>
     BeforeEffectActivation = 7,
     /// <summary>すでに受けている状態が再び付与された時に適用する。</summary>
-    StateReapplied = 8,
+    BuffReapplied = 8,
     /// <summary>判定の目標値を算出する時に適用する。</summary>
     TargetValue = 9,
     /// <summary>リソースの消費量を算出する時に適用する。</summary>
@@ -103,7 +103,7 @@ public enum TriggerTiming
     /// <summary>行為が発動した時に適用する。</summary>
     ActionActivated = 19,
     /// <summary>状態のスタック数が変化した時に適用する。</summary>
-    StateStackChanged = 20,
+    BuffStackChanged = 20,
     /// <summary>相手にダメージを与えた時に適用する。</summary>
     DamageDealt = 21,
     /// <summary>ダメージを受けた時に適用する。</summary>
@@ -183,31 +183,31 @@ public enum EffectContentType
     /// <summary>指定した人物のリソースを回復する。</summary>
     RestoreResource = 1,
     /// <summary>対象に状態を付与する。持続ターンがあればその間だけ適用する。</summary>
-    ApplyState = 2,
+    ApplyBuff = 2,
     /// <summary>指定した人物のリソースを消費する。</summary>
     ConsumeResource = 3,
     /// <summary>自身と対象を同じ接近グループの《接近》状態にする。</summary>
     JoinMeleeGroup = 4,
     /// <summary>誰から見たときに別の状態として扱えるかを指定する。</summary>
-    StateAlias = 5,
+    BuffAlias = 5,
     /// <summary>指定した人物の状態を解除する。</summary>
-    RemoveState = 6,
+    RemoveBuff = 6,
     /// <summary>対象に指定のスキル値で武器攻撃を行う。</summary>
     WeaponAttack = 7,
     /// <summary>消費したアイテムのアクティブ効果を適用する。</summary>
     ApplyConsumedItemActive = 8,
     /// <summary>指定した状態のスタックを付与する。上限があれば適用する。</summary>
-    GainStack = 9, // actor, state, amount/formula, optional maximum stacks
+    GainStack = 9, // actor, buff, amount/formula, optional maximum stacks
     /// <summary>対象に指定値または式によるダメージを与える。</summary>
     Damage = 10,
     /// <summary>同じ接近グループにいる対象に状態を付与する。</summary>
-    ApplyStateInMeleeGroup = 11,
+    ApplyBuffInMeleeGroup = 11,
     /// <summary>自身に向けられた指定カテゴリーの行動を無効にする。</summary>
     InvalidateIncomingAction = 12,
     /// <summary>発動しようとした効果を無効にする。</summary>
     InvalidateTriggeredEffect = 13,
     /// <summary>対象と威力式を指定して攻撃する。属性威力や状態の無視も表せる。</summary>
-    SkillAttack = 14, // actor, power | actor, PowerAndAttribute, power, attribute power | actor, IgnoreOwnStateCategory, category, power | ElementalWeapon form
+    SkillAttack = 14, // actor, power | actor, PowerAndAttribute, power, attribute power | actor, IgnoreOwnBuffCategory, category, power | ElementalWeapon form
     /// <summary>対象のリソースを符号付きの値だけ変化させる。</summary>
     ModifyResource = 15,
     /// <summary>対象の指定カテゴリーの行動を無効にする。</summary>
@@ -220,9 +220,9 @@ public enum EffectContentType
     RollDice = 19,
     /// <summary>名前で指定した召喚体を召喚する。</summary>
     Summon = 20,
-    // actor, amount, multi-attribute policy, rule key, then attribute/state pairs.
+    // actor, amount, multi-attribute policy, rule key, then attribute/buff pairs.
     /// <summary>属性と状態名の対応表に従ってスタックを付与する。</summary>
-    GainMappedStateStacks = 21,
+    GainMappedBuffStacks = 21,
     // amount
     /// <summary>そのエリアで行える採取の回数を増やす。</summary>
     AddAreaGathering = 22,
@@ -235,7 +235,7 @@ public enum EffectContentType
     /// <summary>与えたダメージに応じてリソースを回復する。</summary>
     RestoreFromDamage = 26, // actor, resource, dealt-damage multiplier
     /// <summary>対象の指定状態のスタックをすべて消費し、この攻撃で対象が受けるダメージに指定倍率を掛ける。</summary>
-    ConsumeStacksForDamage = 27, // actor, state, All, multiplier, ThisAttack
+    ConsumeStacksForDamage = 27, // actor, buff, All, multiplier, ThisAttack
     /// <summary>名前で指定した罠を設置する。</summary>
     PlaceTrap = 28, // local Summons definition name
     /// <summary>スキルの処理後に発動元の罠を取り除く。</summary>
@@ -245,7 +245,7 @@ public enum EffectContentType
     /// <summary>指定した種類の効果の発動を禁止する。</summary>
     ProhibitEffect = 31, // actor, effect kind
     /// <summary>例外として指定した状態以外の付与を防ぐ。</summary>
-    PreventStateApplication = 32, // actor, Except, state names...
+    PreventBuffApplication = 32, // actor, Except, buff names...
     /// <summary>参照する能力値を変更して発動ロールを振り直す。</summary>
     RerollActivation = 33, // Self, replacement ability bonus, TriggeringRoll
     /// <summary>指定した人物のリソースを指定値にする。</summary>
@@ -261,13 +261,13 @@ public enum EffectContentType
     /// <summary>武器を通常と異なる手数で装備できるようにする。</summary>
     EquipSlotSubstitution = 39, // Weapon, BothHands, OneHand
     /// <summary>自身のスタックが指定数に達した時、HPとMPを全回復し、指定状態になる。</summary>
-    TransformAtStacks = 40, // Self, stack state, Equals, threshold, HP, MP, resulting state (after this gain)
+    TransformAtStacks = 40, // Self, stack buff, Equals, threshold, HP, MP, resulting buff (after this gain)
     /// <summary>指定カテゴリーの行動でスタックを得て、規定数に達するとリソースを回復してスタックをリセットする。</summary>
-    CyclingStateStacks = 41, // Self, action category, state, state category, gain, threshold, resource, restore, reset
+    CyclingBuffStacks = 41, // Self, action category, buff, buff category, gain, threshold, resource, restore, reset
     /// <summary>敵全員のリソースを減らし、実際に減った合計を自身が得る。</summary>
     DrainResource = 42, // AllEnemies, resource, positive reduction formula, Self, ActualTotal, AllowOverflow
     /// <summary>自身と対象のために新しい接近グループを作る。</summary>
-    CreateMeleeGroup = 43, // Self, Target, state name; create a new group
+    CreateMeleeGroup = 43, // Self, Target, buff name; create a new group
     /// <summary>食事や食事セットによるリソース・能力値の減少を防ぐ。</summary>
     PreventMealPenalties = 44, // Self, MealAndMealSet, ResourceAndStatDecrease
     /// <summary>キャラクター作成時に候補から指定数のライフパスを選べるようにする。</summary>
@@ -283,7 +283,7 @@ public enum EffectContentType
     /// <summary>達成値が上限以下の指定カテゴリーの行動を任意で無効にする。</summary>
     OptionalInvalidateAction = 48, // Self, action category, AtMost, achievement value
     /// <summary>規定のスタック数を超えたら、状態名とスタックを保ったまま別の状態定義の効果を使う。</summary>
-    UseStateDefinitionAtStacks = 49, // GreaterThan, threshold, definition name, ReplaceEffects, KeepIdentityAndStacks
+    UseBuffDefinitionAtStacks = 49, // GreaterThan, threshold, definition name, ReplaceEffects, KeepIdentityAndStacks
     /// <summary>自身が戦闘から離脱する。</summary>
     LeaveBattle = 50, // Self
     /// <summary>リソースが指定値以下のとき、指定のロールを行えなくする。</summary>
@@ -297,7 +297,7 @@ public enum EffectContentType
     /// <summary>クエストで受け取る報酬に指定量を加える。</summary>
     AddQuestReward = 55, // Self, resource, amount
     /// <summary>選択したスキルに指定の状態を指定ターン付与する。</summary>
-    ApplySelectedSkillState = 56, // SelectedSkill, state, turns
+    ApplySelectedSkillBuff = 56, // SelectedSkill, buff, turns
     /// <summary>選択したスキルの使用を禁止する。</summary>
     ProhibitSelectedSkill = 57, // Self, SelectedSkill
     /// <summary>指定されたキャラクターのリソースにダメージを与える。</summary>
@@ -307,19 +307,19 @@ public enum EffectContentType
     /// <summary>付与者が対象を味方として扱い、ターンごとの上限内でその行動を宣言する。</summary>
     GrantActionControl = 60, // Applier, Self, Turn, limit, AllyDuringAction
     /// <summary>状態付与時に対象と威力を決め、指定ターン後に攻撃する。</summary>
-    DelayedStateAttack = 61, // Target, delay turns, power, attribute power, SnapshotOnApply, RemoveAfterAttack
+    DelayedBuffAttack = 61, // Target, delay turns, power, attribute power, SnapshotOnApply, RemoveAfterAttack
     /// <summary>自身のターン開始時、指定状態のキャラクター全員に別の指定状態のスタックを付与する。</summary>
-    TurnStartStateStacks = 62, // Self, required state, gained state, amount, AllCharacters
+    TurnStartBuffStacks = 62, // Self, required buff, gained buff, amount, AllCharacters
     /// <summary>指定した環境の効果を受けなくする。</summary>
     EnvironmentImmunity = 63, // Self, environment names...
     /// <summary>指定カテゴリーの行動で相手に状態を付与すると、自身のリソースを最大値の一定割合だけ回復する。</summary>
-    RestoreOnAppliedState = 64, // Self, action category, Target, applied state, resource, MaximumPercent, percent
+    RestoreOnAppliedBuff = 64, // Self, action category, Target, applied buff, resource, MaximumPercent, percent
     /// <summary>対象の行為判定をクリティカルまたはファンブルに変更できるようにする。</summary>
     ChooseCheckOutcome = 65, // Target, Critical, Fumble, Optional
     /// <summary>指定した名前・個数・ランクのアイテムを獲得する。</summary>
     GrantItem = 66, // Self, item name, count, rank formula
     /// <summary>指定したロールなどを原因とする状態を解除する。</summary>
-    RemoveStatesByOrigin = 67, // Self, Roll, roll name
+    RemoveBuffsByOrigin = 67, // Self, Roll, roll name
     /// <summary>選択したスキルを対象へ宣言できるようにし、その消費と威力の扱いを指定する。</summary>
     DeclareSelectedSkill = 68, // Self, Target, ACT, 0, Optional, power factor (other costs/conditions retained)
     /// <summary>装備中の武器と選択した武器を戦闘中に入れ替える。</summary>
@@ -333,13 +333,13 @@ public enum EffectContentType
     /// <summary>最も高い基礎属性値の属性を自身の「自属性」として扱う。</summary>
     DefineOwnAttribute = 73, // no parameters: highest base attribute; ties remain unresolved
     /// <summary>指定カテゴリーへのカウンターでファンブルしたとき、自身に状態を付与する。</summary>
-    CounterFumbleState = 74, // incoming category, state name, turns
+    CounterFumbleBuff = 74, // incoming category, buff name, turns
     /// <summary>自身への指定カテゴリーの効果を任意で無効にする。</summary>
     OptionalCategoryImmunity = 75, // incoming category (Self, optional)
     /// <summary>攻撃命中時、自属性が条件を満たせば対象に指定ターンの状態を付与する。</summary>
-    OwnAttributeHitState = 76, // own attribute, state, turns (Target, on this attack hit)
+    OwnAttributeHitBuff = 76, // own attribute, buff, turns (Target, on this attack hit)
     /// <summary>攻撃命中時、自属性が条件を満たせば対象の指定状態を解除する。</summary>
-    OwnAttributeHitRemoval = 77, // own attribute, removed state (Target, on this attack hit)
+    OwnAttributeHitRemoval = 77, // own attribute, removed buff (Target, on this attack hit)
     /// <summary>自属性がないときは属性威力と追加効果を適用せず、指定した威力だけを使う。</summary>
     MissingOwnAttributePower = 78, // base power; omit attribute power and attribute branches if absent
     /// <summary>自身の攻撃スキルと、自身を含む選択可能な対象をランダムに選んで発動する。</summary>
@@ -353,65 +353,65 @@ public enum EffectContentType
     /// <summary>戦闘中の指定回数だけ、1スキルへのカウンター宣言回数と同一対象への発動回数を拡張する。</summary>
     ExtraCountersPerSkill = 83, // battle uses, declarations per triggering skill, same-target declarations
     /// <summary>次の指定回数の宣言で、特定状態を要求せず規定数以上を選ぶスキルに対象を追加できるようにする。</summary>
-    NextDeclarationExtraTargets = 84, // uses, excluded required state, minimum targets, optional extra targets
+    NextDeclarationExtraTargets = 84, // uses, excluded required buff, minimum targets, optional extra targets
     /// <summary>自身が宣言するスキルに、現在より高い段階のディスティニースパイクを適用できるようにする。</summary>
     AdvanceDestinySpike = 85, // stages; optional use of an existing higher stage
     /// <summary>異なる接近グループからの指定カテゴリーの効果の選択対象にならなくする。</summary>
     PreventSelectionOutsideMelee = 86, // incoming category
     /// <summary>付与者のターン開始時、付与者の現在の能力値を参照して状態の対象を攻撃する。</summary>
-    ApplierTurnAttack = 87, // power; Applier attacks state holder on Applier's turn start, current Applier stats
+    ApplierTurnAttack = 87, // power; Applier attacks buff holder on Applier's turn start, current Applier stats
     /// <summary>攻撃のダメージ処理後、対象のHP割合が閾値以下ならHPを指定値にし、状態を付与する。</summary>
-    ExecuteAfterAttackDamage = 88, // HP maximum percent threshold, resulting HP, applied state (Target)
+    ExecuteAfterAttackDamage = 88, // HP maximum percent threshold, resulting HP, applied buff (Target)
     /// <summary>指定カテゴリーの宣言を禁止する。</summary>
     ProhibitDeclarationCategory = 89, // category (Self, declaration only)
     /// <summary>戦闘終了時に味方が全滅していなければ、指定状態を解除し、指定HPで復活する。</summary>
-    ReviveAfterBattle = 90, // required/removed own state, HP; only if allies were not wiped out
+    ReviveAfterBattle = 90, // required/removed own buff, HP; only if allies were not wiped out
     /// <summary>自身に指定のリソースが存在しないことを表す。</summary>
     AbsentResource = 91, // resource does not exist (not zero)
     /// <summary>指定した状態の付与を防ぐ。</summary>
-    StateImmunity = 92, // state name (Self)
+    BuffImmunity = 92, // buff name (Self)
     /// <summary>クリティカルした指定カテゴリーの行動を受けたとき、自身に状態を付与する。</summary>
-    StateOnIncomingCritical = 93, // incoming action category, applied state; activation-roll critical
+    BuffOnIncomingCritical = 93, // incoming action category, applied buff; activation-roll critical
     /// <summary>指定した環境を含む場合に自身に永続状態を付与する。</summary>
-    EnvironmentPermanentState = 94, // environment name, maintained state without a turn limit
+    EnvironmentPermanentBuff = 94, // environment name, maintained buff without a turn limit
     /// <summary>指定カテゴリーによるダメージを受けたとき、指定の被ダメージ増加と状態付与を防ぐ。</summary>
-    SuppressSourceDamageAndState = 95, // incoming category, source trait, state (only that trait's penalties)
+    SuppressSourceDamageAndBuff = 95, // incoming category, source trait, buff (only that trait's penalties)
     /// <summary>指定環境にいる間、特定の発生元からの状態付与を防ぐ。</summary>
-    SuppressSourceEnvironmentState = 96, // environment, source trait, state
+    SuppressSourceEnvironmentBuff = 96, // environment, source trait, buff
     /// <summary>命中した対象の種族が条件に合うとき、指定ターンの状態を付与する。</summary>
-    HitRaceState = 97, // allowed target races (comma separated, OR), state, turns; this attack hit
+    HitRaceBuff = 97, // allowed target races (comma separated, OR), buff, turns; this attack hit
     /// <summary>指定カテゴリーの武器攻撃が該当種族に命中したとき、指定ターンの状態を付与する。</summary>
-    WeaponHitRaceState = 98, // weapon category, allowed target races (OR), state, turns
+    WeaponHitRaceBuff = 98, // weapon category, allowed target races (OR), buff, turns
     /// <summary>自身が選択対象になったとき、選択した相手にスタックを任意で付与する。</summary>
-    OptionalStackOnSelected = 99, // state, amount; give to the selecting actor, optional each selection
+    OptionalStackOnSelected = 99, // buff, amount; give to the selecting actor, optional each selection
     /// <summary>自身のターン開始時、指定スタックを持つ人物がいればリソースを任意で回復する。</summary>
-    OptionalRecoveryIfStackExists = 100, // state, resource, amount; own turn start, any character with >=1 stack
+    OptionalRecoveryIfStackExists = 100, // buff, resource, amount; own turn start, any character with >=1 stack
     /// <summary>選択可能な種族スキルを追加で習得できるようにする。</summary>
     AdditionalRaceSkills = 101, // additional count, from currently selectable race skills
     /// <summary>指定カテゴリーの行動を受けたとき、自身に指定ターンの状態を付与する。</summary>
-    IncomingCategoriesState = 102, // incoming categories (comma separated, OR), state, turns (Self)
+    IncomingCategoriesBuff = 102, // incoming categories (comma separated, OR), buff, turns (Self)
     /// <summary>今回の消費を可能な限り支払い、不足分を自身の次のターン開始時に繰り延べる。</summary>
     DeferMissingResourceCost = 103, // resource; this skill's Active only, pay available now, remainder next own turn start
     /// <summary>このスキルの攻撃後、自身の指定スタックをすべて取り除く。</summary>
-    RemoveAllStacks = 104, // own stack state, after this skill's attack (not its power/cost calculation)
+    RemoveAllStacks = 104, // own stack buff, after this skill's attack (not its power/cost calculation)
     /// <summary>対象に指定ターンの間、指定数のスタックを付与する。</summary>
-    TimedTargetStacks = 105, // state, count, duration turns; only these newly granted stacks expire
+    TimedTargetStacks = 105, // buff, count, duration turns; only these newly granted stacks expire
     /// <summary>プレイヤーがその場にいれば、状態を維持したままその効果を無視してキャラクターを使える。</summary>
-    UseStateBoundCharacter = 106, // state; player must be present, ignore state effects for use, state cannot be removed
+    UseBuffBoundCharacter = 106, // buff; player must be present, ignore buff effects for use, buff cannot be removed
     /// <summary>対象のリソースを指定値にし、2種類の状態を付与する。</summary>
-    SetTargetResourceAndStates = 107, // resource, value, state A, state B (both)
+    SetTargetResourceAndBuffs = 107, // resource, value, buff A, buff B (both)
     /// <summary>発動ロールを自動成功にする。</summary>
     SucceedFailedActivationRoll = 108, // no parameters; triggering normally failed roll becomes success, not Critical
     /// <summary>対象のリソース最大値に対する割合で、防御点・効果・状態による増減を受けないダメージを与える。</summary>
-    UnmodifiableMaximumResourceDamage = 109, // target resource, maximum percent; no power/damage increases or reductions from defense/effects/states
+    UnmodifiableMaximumResourceDamage = 109, // target resource, maximum percent; no power/damage increases or reductions from defense/effects/buffs
     /// <summary>指定した状態のスタックを消費する。</summary>
-    ConsumeStacks = 110, // Self, local state, ReceivedActionPower (not post-mitigation damage)
+    ConsumeStacks = 110, // Self, local buff, ReceivedActionPower (not post-mitigation damage)
     /// <summary>自身と選択対象に、対になる永続状態をそれぞれ付与する。</summary>
-    ApplyPermanentLinkedStates = 111, // Self state, selected character's state; retain this pair's partner
+    ApplyPermanentLinkedBuffs = 111, // Self buff, selected character's buff; retain this pair's partner
     /// <summary>自身の状態を解除し、その状態で結び付いていた相手の対応状態も解除する。</summary>
-    RemoveLinkedStates = 112, // Self state, partner state; resolve partner before clearing either instance
+    RemoveLinkedBuffs = 112, // Self buff, partner buff; resolve partner before clearing either instance
     /// <summary>自身の指定状態と接近グループの判定を、選択した相手に委ねる。</summary>
-    UsePartnerMeleeGroup = 113, // engagement state name; inherit its check and the partner's group
+    UsePartnerMeleeGroup = 113, // engagement buff name; inherit its check and the partner's group
     /// <summary>判定で参照する能力値を、被騎乗キャラクターの能力値に置き換える。</summary>
     UsePartnerStat = 114, // stat name; read the linked partner's current value
     /// <summary>被騎乗キャラクターが満たしたエリア移動条件を騎乗者も満たしたものとする。</summary>
@@ -435,7 +435,7 @@ public enum EffectContentType
     /// <summary>食事や食事セットによるステータス減少を防ぐ。</summary>
     PreventMealStatPenalties = 124,
     /// <summary>自身が指定状態の間、環境効果を受けなくする。</summary>
-    IgnoreEnvironmentInOwnState = 125,
+    IgnoreEnvironmentInOwnBuff = 125,
     /// <summary>自身とは異なる種族の特性を選んで習得する。</summary>
     AcquireOtherRaceTraits = 126,
     /// <summary>指定した2カテゴリーのアイテムの使用を禁止する。</summary>
@@ -457,17 +457,17 @@ public enum EffectContentType
     /// <summary>対象の所持品から指定数のアイテムを選んで奪う。</summary>
     StealSelectedPossessions = 135,
     /// <summary>対象に指定した状態を永続的に付与する。</summary>
-    ApplyPermanentTargetState = 136,
+    ApplyPermanentTargetBuff = 136,
     /// <summary>消費した指定カテゴリーのアイテムのアクティブ効果を適用する。</summary>
     SelectedConsumableActive = 137,
     /// <summary>自身の指定状態と、指定カテゴリーに属する状態をすべて解除する。</summary>
-    ClearOwnStateAndCategory = 138,
+    ClearOwnBuffAndCategory = 138,
     /// <summary>自身へのアクティブ効果を無効にする。</summary>
     CancelIncomingActive = 139,
     /// <summary>対象と同じ接近グループのキャラクターに状態を付与する。</summary>
-    ApplyStateToTargetGroup = 140,
+    ApplyBuffToTargetGroup = 140,
     /// <summary>対象と同じ接近グループの全員に指定ターンの状態を付与する。</summary>
-    ApplyTimedStateToTargetGroup = 141,
+    ApplyTimedBuffToTargetGroup = 141,
     /// <summary>パーティー全体が指定した2種類の環境効果を受けなくなる。</summary>
     PartyEnvironmentImmunities = 142,
     /// <summary>指定したスキル値で対象を回復する。</summary>
@@ -475,7 +475,7 @@ public enum EffectContentType
     /// <summary>任意で指定数のスタックを消費し、別の状態のスタックを得る。</summary>
     OptionalStackExchange = 144,
     /// <summary>味方全員から指定カテゴリーの状態を解除する。</summary>
-    RemovePartyStateCategory = 145,
+    RemovePartyBuffCategory = 145,
     /// <summary>対象を同じ新規接近グループにまとめ、指定状態にする。</summary>
     GroupInNewMelee = 146,
     /// <summary>対象のリソースを最大値の指定割合だけ回復して蘇生する。</summary>
@@ -483,7 +483,7 @@ public enum EffectContentType
     /// <summary>このキャラクターは自身の行動終了後に消滅する。</summary>
     DespawnAfterOwnAction = 148,
     /// <summary>対象に付与された指定カテゴリーの状態を解除する。</summary>
-    CleanseTargetStateCategories = 149,
+    CleanseTargetBuffCategories = 149,
     /// <summary>対象が次に振るダイス1回の出目に倍率を掛ける。</summary>
     NextTargetDieMultiplier = 150,
     /// <summary>対象が指定状態ならリソースを回復する。</summary>
@@ -503,7 +503,7 @@ public enum EffectContentType
     /// <summary>任意で自身を指定した種族カテゴリーとして扱う。</summary>
     OptionalRaceCategory = 158,
     /// <summary>クリティカルした指定カテゴリーの行動を受けると、自身に指定ターンの状態を付与する。</summary>
-    CriticalHitGrantsState = 159,
+    CriticalHitGrantsBuff = 159,
     /// <summary>通常選択できる種族スキルに選択肢を限定する。</summary>
     RequireEligibleRaceSkill = 160,
     /// <summary>指定した装備部位以外からの装備効果を受けなくする。</summary>
@@ -513,7 +513,7 @@ public enum EffectContentType
     /// <summary>指定した2カテゴリーの効果を無効にする。</summary>
     ImmuneToTwoCategories = 163,
     /// <summary>エンカウントフェーズにアイテムを任意で消費して指定状態になる。</summary>
-    OptionalEncounterSpendItemForState = 164,
+    OptionalEncounterSpendItemForBuff = 164,
     /// <summary>指定カテゴリーを宣言するたびに自身のリソースを消費する。</summary>
     SpendResourcePerDeclaration = 165,
     /// <summary>戦闘開始時に自身が指定状態のスタックを得る。</summary>
@@ -521,7 +521,7 @@ public enum EffectContentType
     /// <summary>対応するスキルの指定リソース消費を免除できるようにする。</summary>
     WaiveTriggerSkillCost = 167,
     /// <summary>自身への状態付与を無効にする。</summary>
-    InvalidateStateApplication = 168,
+    InvalidateBuffApplication = 168,
     /// <summary>選択対象を自身に変更する。</summary>
     RedirectTargetToSelf = 169,
     /// <summary>対象のアイテムのアクティブ効果を無効にする。</summary>
@@ -529,7 +529,7 @@ public enum EffectContentType
     /// <summary>耐久ロールの結果を任意で無効にする。</summary>
     CancelDurabilityRoll = 171,
     /// <summary>自身に付与されている指定カテゴリーの状態をすべて解除する。</summary>
-    RemoveOwnStateCategories = 172,
+    RemoveOwnBuffCategories = 172,
     /// <summary>対象に発動ロールを振り直させる。</summary>
     RerollTargetActivation = 173,
     /// <summary>指定カテゴリーの行動の選択対象を任意で変更する。</summary>
@@ -545,7 +545,7 @@ public enum EffectContentType
     /// <summary>対象と同じ接近グループの全員を指定威力で攻撃する。</summary>
     GroupPowerAttack = 179,
     /// <summary>自身の重傷ロールによって付与された状態をすべて解除する。</summary>
-    PurgeInjuryRollStates = 180,
+    PurgeInjuryRollBuffs = 180,
     /// <summary>追加で指定数の所持品を選んで奪う。</summary>
     StealAdditionalItem = 181,
     /// <summary>指定した召喚体のHPと威力に倍率を掛ける。</summary>
@@ -569,7 +569,7 @@ public enum EffectContentType
     /// <summary>このエリアの進行ロールを追加で指定回数行う。</summary>
     AdditionalAreaProgressRolls = 191,
     /// <summary>このエリアを移動するまで自身に状態を付与する。</summary>
-    ApplyStateUntilAreaMove = 192,
+    ApplyBuffUntilAreaMove = 192,
     /// <summary>対象に指定状態のスタックを永続的に付与する。</summary>
     GainPermanentTargetStacks = 193,
     /// <summary>選択した対象の数だけ自身が永続スタックを得る。</summary>
@@ -579,7 +579,7 @@ public enum EffectContentType
     /// <summary>指定した属性と威力で対象を攻撃する。</summary>
     ElementAttackPower = 196,
     /// <summary>自身以外の敵味方全員に指定ターンの状態を付与する。</summary>
-    ApplyStateToAllOthers = 197,
+    ApplyBuffToAllOthers = 197,
     /// <summary>次の指定回数だけ、対象がエリア機能を宣言する際のジルダ消費に倍率を掛ける。</summary>
     NextAreaMoneyFactor = 198,
     /// <summary>次の指定回数だけ、対象が指定カテゴリーのスキルを宣言する際の目標値に倍率を掛ける。</summary>
@@ -601,7 +601,7 @@ public enum EffectContentType
     /// <summary>次の指定回数のスキルで、該当カテゴリーのロールにダイスを追加する。</summary>
     NextCategoryDiceBonus = 207,
     /// <summary>指定カテゴリーの対象選択を受けず、指定状態を無効にする。</summary>
-    ImmuneToTargetingAndState = 208,
+    ImmuneToTargetingAndBuff = 208,
     /// <summary>対象を特性のパッシブ効果に記載された武器の装備者として扱い、その武器威力を使えるようにする。</summary>
     UseGrantedWeaponDefinition = 209,
     /// <summary>指定部位に防具を装備した扱いとし、付与者と同じ防御点を加える。</summary>
@@ -621,7 +621,7 @@ public enum EffectContentType
     /// <summary>指定カテゴリーの効果と指定状態の解除を受け付けず、リソースを指定値にする。</summary>
     BlockRevivalAndSetResource = 218,
     /// <summary>状態の効果で指定式の武器威力を使用できるようにする。</summary>
-    UseStateAsWeapon = 219,
+    UseBuffAsWeapon = 219,
     /// <summary>自身への指定2カテゴリーの行動が他の効果で無効にされることを防ぐ。</summary>
     ProtectIncomingCategoriesFromInvalidation = 220,
     /// <summary>自身のターン開始時に指定属性のダメージを受ける。</summary>
@@ -637,7 +637,7 @@ public enum EffectContentType
     /// <summary>付与者の所持品を自身が代わりに使用できるようにする。</summary>
     UseApplierPossessions = 226,
     /// <summary>敵からの指定カテゴリーの状態付与を指定回数まで無効にする。</summary>
-    PreventEnemyStateApplications = 227,
+    PreventEnemyBuffApplications = 227,
     /// <summary>アクティブスキルの効果の選択対象にならなくする。</summary>
     CannotBeSelectedByActive = 228,
     /// <summary>攻撃を受けたとき、スキル値に係数を掛けた量だけリソースを回復する。</summary>
@@ -645,11 +645,11 @@ public enum EffectContentType
     /// <summary>選択した対象スキルを自身のスキルとして宣言する。</summary>
     DeclareSelectedSkillAsOwn = 230,
     /// <summary>対象が指定したいずれかの状態であっても、この状態の効果を適用する。</summary>
-    ApplyDespiteTargetStates = 231,
+    ApplyDespiteTargetBuffs = 231,
     /// <summary>対象が該当種族なら指定ターンの状態を付与する。</summary>
-    ApplyRaceConditionalState = 232,
+    ApplyRaceConditionalBuff = 232,
     /// <summary>自身の指定状態を解除し、別の状態を指定ターン付与する。</summary>
-    GainTimedStateAfterRemove = 233,
+    GainTimedBuffAfterRemove = 233,
     /// <summary>消費したリソース量に比例する数のスタックを得る。</summary>
     StackGainPerSpentResource = 234,
     /// <summary>達成値が目標値を規定幅以上上回ると、自身への指定カテゴリーの行動を無効にする。</summary>
@@ -657,7 +657,7 @@ public enum EffectContentType
     /// <summary>指定カテゴリーの威力に倍率を掛けたダメージを自身が受ける。</summary>
     ReceiveIncomingPowerShare = 236,
     /// <summary>自身にカテゴリー付きの状態を指定ターン付与する。</summary>
-    TimedStateWithCategory = 237,
+    TimedBuffWithCategory = 237,
     /// <summary>武器の切り替え時に素手を切り替え元または切り替え先に選べる。</summary>
     MaySwitchBareHanded = 238,
     /// <summary>戦闘中、装備中の指定カテゴリーの装備と対象装備を入れ替える。</summary>
@@ -677,15 +677,15 @@ public enum EffectContentType
     /// <summary>効果の適用後にこの効果を解除する。</summary>
     ExpireAfterEffect = 247,
     /// <summary>指定スキルで選んだ相手と接近するか、その相手が指定状態になると、この状態を解除する。</summary>
-    ExpireOnMeleeOrSelectedState = 248,
+    ExpireOnMeleeOrSelectedBuff = 248,
     /// <summary>自身のアクティブ効果の宣言を禁止する。</summary>
     CannotDeclareActive = 249,
     /// <summary>効果を宣言する際に指定した個数と面数のダイスを振る。</summary>
     RollOnDeclaration = 250,
     /// <summary>次のターン開始時に自身に状態を付与する。</summary>
-    GainStateNextTurn = 251,
+    GainBuffNextTurn = 251,
     /// <summary>対象に付与された状態を指定数解除する。</summary>
-    RemoveSelectedStateCount = 252,
+    RemoveSelectedBuffCount = 252,
     /// <summary>状態を付与した時点で指定リソースに倍率を掛ける。</summary>
     ScaleResourceOnApplication = 254,
     /// <summary>毎ターン開始時に指定量のリソースを消費する。</summary>
@@ -695,7 +695,7 @@ public enum EffectContentType
     /// <summary>並び順で選んだ種族能力値ボーナスに割合を加え、指定条件に応じて増加量を変える。</summary>
     RacialAbilityPercentByOrdinal = 257,
     /// <summary>自身と対象を同じ接近グループに入れ、2種類の指定状態にする。</summary>
-    JoinMeleeAndSecondState = 258,
+    JoinMeleeAndSecondBuff = 258,
     /// <summary>スキル値に係数を掛けた武器威力で、指定回数の連続攻撃を行う。</summary>
     RepeatAttackScaledWeapon = 259,
     /// <summary>武器威力に倍率を掛け、ダイスで決めた回数だけ連続攻撃する。</summary>
@@ -711,7 +711,7 @@ public enum EffectContentType
     /// <summary>自身の被ダメージと指定リソースへのダメージの両方を軽減する。</summary>
     ReduceDamageAndResourceDamage = 266,
     /// <summary>対象が指定状態なら、他のキャラクターから見た達成値に倍率を掛ける。</summary>
-    TargetStateCheckFactor = 267,
+    TargetBuffCheckFactor = 267,
     /// <summary>対象の最大HPの指定割合をダメージとして与える。</summary>
     DamagePercentTargetHP = 268,
     /// <summary>誰からも効果の選択対象にならないようにする。</summary>
@@ -741,7 +741,7 @@ public enum EffectContentType
     /// <summary>パーティーを編成している間、味方ターンの最初に自身が行動する。</summary>
     MinimumRollAlliesFirst = 281,
     /// <summary>対象のリソースを減らし、指定ターンの状態を付与する。</summary>
-    DropResourceAndApplyTimedState = 282,
+    DropResourceAndApplyTimedBuff = 282,
     /// <summary>対象の接近グループと指定した状態を自身に付け替える。</summary>
     TransferMeleeToCaster = 283,
     /// <summary>装備の切り替え元または切り替え先として空き部位を選べる。</summary>
@@ -749,11 +749,11 @@ public enum EffectContentType
     /// <summary>対象が指定カテゴリーならHPを0にする。</summary>
     ZeroHPForCategory = 285,
     /// <summary>自身に永続状態を付与する。</summary>
-    ApplyPermanentOwnState = 286,
+    ApplyPermanentOwnBuff = 286,
     /// <summary>敵の効果がカテゴリーで対象を選ぶ際、このスキルを指定カテゴリーから除外する。</summary>
     ExcludeCategoryForEnemyEffects = 287,
     /// <summary>対象に付与された指定カテゴリーの状態を解除する。</summary>
-    RemoveTargetStateCategory = 288,
+    RemoveTargetBuffCategory = 288,
     /// <summary>自身の指定カテゴリーの状態を解除し、代わりに指定スタックを得る。</summary>
     RemoveForOwnStacks = 289,
     /// <summary>達成値を指定の参照値として扱う。</summary>
@@ -769,7 +769,7 @@ public enum EffectContentType
     /// <summary>対象全員のリソースの合計を人数で割った値に、各対象のリソースをそろえる。</summary>
     EqualizeTargetResources = 295,
     /// <summary>選択した状態スタックをすべて対象に移す。</summary>
-    TransferSelectedStateStacks = 296,
+    TransferSelectedBuffStacks = 296,
     /// <summary>対象の代わりに指定した2カテゴリーの行動を受ける。</summary>
     TakeTwoActionsForTarget = 297,
     /// <summary>非戦闘時に指定スタックのスキル消費を無視できる。</summary>
@@ -777,13 +777,13 @@ public enum EffectContentType
     /// <summary>自身が受ける通常のダメージと指定リソースのダメージを軽減する。</summary>
     DualDamageReduction = 299,
     /// <summary>次のターン開始時にカテゴリー付きの状態になり、指定リソースを得る。</summary>
-    NextTurnCategorizedStateAndRecovery = 300,
+    NextTurnCategorizedBuffAndRecovery = 300,
     /// <summary>対象と指定の接近状態になる。</summary>
-    PlaceTargetInMeleeState = 301,
+    PlaceTargetInMeleeBuff = 301,
     /// <summary>指定カテゴリーに属する状態のスタックを永続的に得る。</summary>
-    GrantPermanentStateStacks = 302,
+    GrantPermanentBuffStacks = 302,
     /// <summary>自身に2種類の永続状態を付与する。</summary>
-    TwoPermanentOwnStates = 303,
+    TwoPermanentOwnBuffs = 303,
     /// <summary>指定カテゴリーの行動で特定リソースの消費を免除できる。</summary>
     WaiveCategoryCost = 304,
     /// <summary>対象に指定カテゴリーのアイテムのアクティブ効果を適用する。</summary>
@@ -809,15 +809,15 @@ public enum EffectContentType
     /// <summary>リソース最大値が条件を満たすと、状態解除・リソース全回復・永続スタック獲得を選べる。</summary>
     OptionalReviveByMaxResource = 315,
     /// <summary>自身の指定状態を解除し、指定リソースを全回復する。</summary>
-    RemoveStateFullyRecover = 316,
+    RemoveBuffFullyRecover = 316,
     /// <summary>指示された行動の行為判定を状態の保持者自身が行う。</summary>
     HolderPerformsOrderedChecks = 317,
     /// <summary>この付与を無効化できるカテゴリーを制限する。</summary>
-    RestrictionOnNegatingState = 318,
+    RestrictionOnNegatingBuff = 318,
     /// <summary>引き金となった指定カテゴリーの行動を無効にする。</summary>
     NegateTriggeringAction = 319,
     /// <summary>判定に失敗したとき、対象を指定状態にする。</summary>
-    TargetStateOnCheckFailure = 320,
+    TargetBuffOnCheckFailure = 320,
     /// <summary>指定式で求めた数の状態スタックを対象に付与する。</summary>
     ApplyFormulaTargetStacks = 321,
     /// <summary>対象の指定カテゴリーに属するものをすべて解除する。</summary>
@@ -829,7 +829,7 @@ public enum EffectContentType
     /// <summary>指定能力値による行為判定ではクリティカルもファンブルも発生させない。</summary>
     NoCriticalFumbleForStat = 325,
     /// <summary>戦闘開始から指定ターンの間、対象に状態を付与する。</summary>
-    InitialBattleTargetState = 326,
+    InitialBattleTargetBuff = 326,
     /// <summary>対象のドロップロールを指定回数行う。</summary>
     RollTargetDrop = 327,
     /// <summary>指定スキル値の武器威力に倍率を掛けて対象を攻撃する。</summary>
@@ -843,11 +843,11 @@ public enum EffectContentType
     /// <summary>対象の2つの指定カテゴリーを解除する。</summary>
     RemoveTwoTargetCategories = 333,
     /// <summary>自身に指定カテゴリーの状態を付与する。</summary>
-    GrantOwnCategorizedState = 334,
+    GrantOwnCategorizedBuff = 334,
     /// <summary>指定行動で敵のリソースを減らすと、自身もスタック数に応じて同じリソースを失う。</summary>
     MirrorEnemyResourceLossByStacks = 335,
     /// <summary>指定状態の効果を無視し、指定上限まで対象に代わって宣言する。</summary>
-    DeclareForTargetIgnoringState = 336,
+    DeclareForTargetIgnoringBuff = 336,
     /// <summary>武器威力と属性威力を足し、対象の指定リソースにダメージを与える。</summary>
     ElementWeaponResourceDamage = 337,
     /// <summary>規定スタック数に達したとき、ランダムなパーティーメンバーに指定スタックを付与する。</summary>
@@ -855,7 +855,7 @@ public enum EffectContentType
     /// <summary>指定スキル値の武器威力で対象の指定リソースにダメージを与える。</summary>
     WeaponResourceDamage = 340,
     /// <summary>指定状態のすべての対象を指定威力で攻撃する。</summary>
-    StateGroupPowerAttack = 341,
+    BuffGroupPowerAttack = 341,
     /// <summary>武器威力と属性威力の合計に倍率を掛けて攻撃する。</summary>
     ScaledElementWeaponAttack = 342,
     /// <summary>設置者が武器威力で対象の指定リソースにダメージを与える。</summary>
@@ -869,7 +869,7 @@ public enum EffectContentType
     /// <summary>指定カテゴリーの行動の対象をその発動者に変更する。</summary>
     ReturnCategoryToCaster = 347,
     /// <summary>対象が指定状態なら、代わりに別の状態を指定ターン確定で付与する。</summary>
-    GuaranteedStateAlternative = 348,
+    GuaranteedBuffAlternative = 348,
     /// <summary>対象の2種類のリソースを指定割合だけ減らす。</summary>
     ReduceTwoResourcesPercent = 349,
     /// <summary>ターン終了後にこの状態を解除する。</summary>
@@ -877,7 +877,7 @@ public enum EffectContentType
     /// <summary>指定カテゴリーとバフ付与の適用先を発動者へ変更する。付随する攻撃は移さない。</summary>
     RedirectBuffOrAuraToCaster = 351,
     /// <summary>移動先の対象と同じ接近グループに入り、指定状態になる。</summary>
-    JoinDestinationMeleeState = 352,
+    JoinDestinationMeleeBuff = 352,
     /// <summary>指定スキル値の武器威力に相当するスタックを対象に付与する。</summary>
     ApplyWeaponPowerStacks = 353,
     /// <summary>処理後のリソースが指定値以上なら、指定ロールで付与された状態をすべて解除する。</summary>
@@ -885,7 +885,7 @@ public enum EffectContentType
     /// <summary>リソースの増加を最大値までに制限する。</summary>
     CapAtResourceMaximum = 355,
     /// <summary>リソースが指定値以上になるなら、指定ロールによる状態をすべて解除する。</summary>
-    ClearRollStatesAtThreshold = 356,
+    ClearRollBuffsAtThreshold = 356,
     /// <summary>自身を追加の種族カテゴリーとして扱う。</summary>
     AdditionalRaceCategory = 357,
     /// <summary>味方の先攻・後攻にかかわらず、対象がメインフェーズ開始時に指定上限まで先に行動できる。</summary>
@@ -907,11 +907,11 @@ public enum EffectContentType
     /// <summary>発動ロールの結果に従って、指定名・カテゴリーの生産物を得る。</summary>
     CraftNamedCategoryFromOutcome = 366,
     /// <summary>状態の保持者による指定カテゴリーの宣言を禁止する。</summary>
-    ProhibitStateCategoryDeclarations = 367,
+    ProhibitBuffCategoryDeclarations = 367,
     /// <summary>代行・指示された宣言の消費リソースを保持者自身が支払う。</summary>
     DeclarationCostsPaidByHolder = 368,
     /// <summary>指定ロールによって付与された状態をすべて解除する。</summary>
-    RollStatusCleanup = 369,
+    RollBuffCleanup = 369,
     /// <summary>付与者が指定スキルの発動に成功した後、この状態を解除する。</summary>
     ExpireOnApplierNamedSkillSuccess = 370,
     /// <summary>自身がキャラクターを選択する際、対象に必ず付与者を含める。</summary>
@@ -921,7 +921,7 @@ public enum EffectContentType
     /// <summary>自身がスキルを宣言することを禁止する。</summary>
     CannotDeclareSkills = 374,
     /// <summary>状態に付随する効果がないことを明示する。</summary>
-    AllowNoStateEffect = 375,
+    AllowNoBuffEffect = 375,
     /// <summary>自身のすべての能力値Bを同じ指定値に置き換える。</summary>
     ReplaceEveryAbilityBonus = 376,
     /// <summary>自身に対する指定状態を無効にする。</summary>
@@ -929,13 +929,13 @@ public enum EffectContentType
     /// <summary>直前の処理後にスタック数を指定量だけ増減する。</summary>
     IncreasedStacksAfterLoss = 378,
     /// <summary>スタックが規定数に達したとき、自身に永続状態を付与する。</summary>
-    PermanentStateAtStacks = 379,
+    PermanentBuffAtStacks = 379,
     /// <summary>この状態の解除時に自身が指定威力の攻撃を受ける。</summary>
     ReceiveAttackAtRemoval = 380,
     /// <summary>この効果に対する指定2カテゴリーの宣言を禁止する。</summary>
     CannotRespondWithTwoCategories = 381,
     /// <summary>スタックが閾値を超えるとリソースダメージを受け、指定ターンの状態になる。</summary>
-    DamageAndStateOverStacks = 382,
+    DamageAndBuffOverStacks = 382,
     /// <summary>規定数以上の敵から接近されるとき、その接近を任意で無効にする。</summary>
     MayRefuseGroupMelee = 383,
     /// <summary>毎ターン開始時に自身の指定リソースを増減する。</summary>
@@ -961,7 +961,7 @@ public enum EffectContentType
     /// <summary>指定カテゴリーの宣言ごとに、符号付きの指定量だけリソースを変化させる。</summary>
     SignedCategoryCost = 396,
     /// <summary>指定した2カテゴリーのいずれかを装備していると、戦闘開始時に指定状態になる。</summary>
-    InitialEquipmentPairState = 397,
+    InitialEquipmentPairBuff = 397,
     /// <summary>この攻撃のダメージで生じた相手の重症ロールの出目を直接指定できる。</summary>
     SelectTriggeredInjuryRoll = 398,
     /// <summary>指定ターンの間、特性の制約を超えてエリア機能や指定カテゴリーを宣言できる。</summary>
@@ -1005,15 +1005,15 @@ public enum EffectContentType
     /// <summary>対象アイテムが指定グレードなら追加の決意を得る。</summary>
     AwardBonusResolveForGrade = 419,
     /// <summary>リソースが指定値以下になった際の状態付与を保留する。</summary>
-    DeferLowResourceState = 420,
+    DeferLowResourceBuff = 420,
     /// <summary>指定カテゴリーの行動を受けた時点または自身のターン開始時にリソース条件を満たせば、保留した状態を付与する。</summary>
-    ApplyDeferredStateOnHitOrTurn = 421,
+    ApplyDeferredBuffOnHitOrTurn = 421,
     /// <summary>自身に付与された指定名の状態を解除する。</summary>
-    RemoveSelfNamedState = 422,
+    RemoveSelfNamedBuff = 422,
     /// <summary>戦闘終了後に自身の2つのリソースを指定値にし、2つの状態を付与する。</summary>
-    SetTwoResourcesAndStatesAtBattleEnd = 423,
+    SetTwoResourcesAndBuffsAtBattleEnd = 423,
     /// <summary>自身の2つのリソースを指定値にし、2つの状態を付与する。</summary>
-    SetTwoResourcesAndStates = 424,
+    SetTwoResourcesAndBuffs = 424,
     /// <summary>自身に対する指定カテゴリーの効果を無効にする。</summary>
     IgnoreCategoryEffects = 425,
     /// <summary>指定した武器枠の武器威力に倍率を掛け、対象を指定回数攻撃する。</summary>
@@ -1041,7 +1041,7 @@ public enum EffectContentType
     /// <summary>威力を振り直した場合に、元の出目を使えなくする。</summary>
     DiscardOriginalPowerRoll = 437,
     /// <summary>指定武器を装備した扱いとし、この状態を武器に選ぶ該当カテゴリーの行動で指定式の武器威力を使う。</summary>
-    UseStateWeaponForCategory = 438,
+    UseBuffWeaponForCategory = 438,
     /// <summary>任意のタイミングでこの状態を解除し、後続の効果を得る。</summary>
     ReleaseToChooseEffect = 439,
     /// <summary>選択肢の効果として、GMが指定する未来の出来事を知ることができる。</summary>
@@ -1049,7 +1049,7 @@ public enum EffectContentType
     /// <summary>次の指定回数の行為判定を複数回振り、採用する結果を選べる。</summary>
     ChooseNextRollResult = 441,
     /// <summary>対象の指定状態が解除されると、指定スキル値と能力値から求めた量のリソースを失う。</summary>
-    ResourceLossOnStateRemoval = 442,
+    ResourceLossOnBuffRemoval = 442,
     /// <summary>後から使う威力を状態付与時に算出する。</summary>
     SnapshotPowerOnApply = 443,
     /// <summary>効果1回で解除できるスタック数に上限を設ける。</summary>
@@ -1063,17 +1063,17 @@ public enum EffectContentType
     /// <summary>指定カテゴリーの発動ロールでファンブルすると、さらにスタック数が変化する。</summary>
     GainStacksOnCategoryFumble = 448,
     /// <summary>自身にカテゴリー付きの永続状態を付与する。</summary>
-    PermanentCategorizedState = 450,
+    PermanentCategorizedBuff = 450,
     /// <summary>指定カテゴリーの武器に持ち替え、続けて武器攻撃を行う。</summary>
     ChangeWeaponAndAttack = 451,
     /// <summary>指定カテゴリーの行動または効果を無効にする。</summary>
     InvalidateCategory = 452,
     /// <summary>対象に付与された状態を指定数解除する。</summary>
-    RemoveTargetStatesByCount = 453,
+    RemoveTargetBuffsByCount = 453,
     /// <summary>自身への指定カテゴリーの達成値が目標値に対する条件を満たすと、対応するカテゴリーを無効にする。</summary>
     InvalidateCategoryNearThreshold = 454,
     /// <summary>自身の指定名の状態を解除する。</summary>
-    RemoveNamedSelfState = 455,
+    RemoveNamedSelfBuff = 455,
     /// <summary>召喚者の指定スキル値を使って対象を武器攻撃する。</summary>
     AttackWithSummonerSkillValue = 456,
     /// <summary>行動の処理後にこのペットを取り除く。</summary>
@@ -1089,9 +1089,9 @@ public enum EffectContentType
     /// <summary>選択して習得できる称号の候補を1つ示す。</summary>
     TitleOption = 462,
     /// <summary>選択した属性に応じた状態を自身に付与する。</summary>
-    ApplyStateByChosenElement = 463,
+    ApplyBuffByChosenElement = 463,
     /// <summary>特定の属性を選んだ場合に自身が得る状態を定める。</summary>
-    ElementStateChoice = 464,
+    ElementBuffChoice = 464,
     /// <summary>このスキルで指定した名前の効果を適用することを禁止する。</summary>
     ProhibitSkillEffectApplication = 465,
     /// <summary>付与から指定ターン後に自身のリソースを増減する。</summary>
@@ -1115,7 +1115,7 @@ public enum EffectContentType
     /// <summary>スタックが2つのリソース最大値の合計と係数から求めた閾値を超えると、すべての宣言を禁止する。</summary>
     BlockDeclarationsByStackThreshold = 476,
     /// <summary>状態の指定ターン目に、指定カテゴリーの発動を禁止する。</summary>
-    ProhibitCategoriesOnStateTurn = 477,
+    ProhibitCategoriesOnBuffTurn = 477,
     /// <summary>このターンの指定リソースの減少を防ぐ。</summary>
     PreventResourceLossThisTurn = 478,
     /// <summary>召喚者自身を除き、召喚者と同じ対象を選んで同じスキルを発動する。</summary>
@@ -1149,7 +1149,7 @@ public enum EffectContentType
     /// <summary>次のターン開始時に、元の行動で選択した対象を武器攻撃する。</summary>
     AttackOriginalTargetNextTurn = 493,
     /// <summary>このキャラクターに対する指定状態の付与を防ぐ。</summary>
-    EntityStateImmunity = 494,
+    EntityBuffImmunity = 494,
     /// <summary>別の能力値Bを参照して、指定回数だけ発動ロールをやり直す。</summary>
     RerollWithReplacementStat = 495,
     /// <summary>指定スタック数の段階で、該当カテゴリーの達成値を増減する。</summary>
@@ -1221,7 +1221,7 @@ public enum EffectContentType
     /// <summary>自身が指定カテゴリーを発動したとき、この状態を解除する。</summary>
     ExpireWhenUsingCategory = 529,
     /// <summary>対象を指定ターンの間、指定状態にする。</summary>
-    ApplyTimedNamedStates = 530,
+    ApplyTimedNamedBuffs = 530,
     /// <summary>対象に付与されている指定の接近状態を解除する。</summary>
     DisengageAffectedTarget = 531,
     /// <summary>指定式から得た属性威力で対象を攻撃する。</summary>
@@ -1253,7 +1253,7 @@ public enum EffectContentType
     /// <summary>指定状態で除外数字以外の3連が成立すると、スタックを消費し、べき乗で決まるジルダと経験値・決意を得る。</summary>
     ConditionalTripleStackCurrency = 545,
     /// <summary>指定スタック数以上なら、ある状態が続く間は別の指定状態にもなる。</summary>
-    StateWhileStackThreshold = 546,
+    BuffWhileStackThreshold = 546,
     /// <summary>指定スタックを得るたびに報酬ロールを指定回数行う。</summary>
     LootRollOnStackGain = 547,
     /// <summary>指定の数字の並びが成立すると称号を得る。</summary>
@@ -1265,7 +1265,7 @@ public enum EffectContentType
     /// <summary>報酬表の出目の範囲に獲得アイテム名と個数を対応させる。</summary>
     RewardTableItemRange = 551,
     /// <summary>指定カテゴリーの武器を装備した扱いとし、この状態を武器として選んだときに指定式の武器威力を使う。</summary>
-    EquipStateWeaponFormula = 552,
+    EquipBuffWeaponFormula = 552,
     /// <summary>武器威力と属性Bに係数を掛けた値を足し、その合計に倍率を掛けた属性威力で対象を攻撃する。</summary>
     GroupedElementWeaponAttack = 553,
     /// <summary>指定の二部位に装備中の装備と対象装備を交換する。</summary>
@@ -1307,13 +1307,13 @@ public enum EffectContentType
     /// <summary>対象になった指定カテゴリーの行為の威力に倍率を掛ける。</summary>
     ScaleDeclaredActionPower = 572,
     /// <summary>直前に対象へ行った状態付与をもう一度適用する。</summary>
-    ReapplyStateToTarget = 573,
+    ReapplyBuffToTarget = 573,
     /// <summary>対象のリソースを指定値にして状態を付与する。</summary>
-    SetResourceAndApplyState = 574,
+    SetResourceAndApplyBuff = 574,
     /// <summary>付与者が自身を対象に指定カテゴリーの行為を宣言すれば発動ロールを成功扱いにする。</summary>
     ApplierAlwaysSucceedsOnCategory = 575,
     /// <summary>指定カテゴリーの効果と指定状態の解除を受け付けない。</summary>
-    DenyEffectAndStateRemoval = 576,
+    DenyEffectAndBuffRemoval = 576,
     /// <summary>自身が召喚するキャラクターの指定能力値に倍率を掛ける。</summary>
     ScaleSummonedCharacterStat = 577,
     /// <summary>サイズ別のアイテム所持上限を指定量増減する。</summary>
@@ -1339,7 +1339,7 @@ public enum EffectContentType
     /// <summary>該当する攻撃のクリティカルを確定する。</summary>
     SetCritical = 588,
     /// <summary>選択した自身の状態の持続ターンを増減する。</summary>
-    AddStateDuration = 589,
+    AddBuffDuration = 589,
 
     /// <summary>対象の被ダメージに倍率を掛ける。必要に応じて倍率の上限を設ける。</summary>
     MultiplyDamageTaken = 590, // actor, multiplier, optional maximum multiplier
@@ -1379,7 +1379,7 @@ public enum EffectContentType
     /// <summary>対象に与える指定リソースへのダメージに倍率を掛ける。</summary>
     MultiplyResourceDamage = 603, // actor, resource, multiplier, Optional
     /// <summary>指定状態の付与スタック数を置き換える。</summary>
-    SetStackAmount = 604, // actor, state, amount
+    SetStackAmount = 604, // actor, buff, amount
     /// <summary>現在のスタック数に対応する段階の倍率を行動の威力に掛ける。</summary>
     MultiplyPowerByStacks = 605, // actor, action category, multipliers for stacks 1..N
     /// <summary>このターン中、指定した武器威力を参照する行為の発動ロールの達成値に補正を加える。</summary>
@@ -1399,29 +1399,29 @@ public enum EffectContentType
     /// <summary>ターン内の発動順に応じて行動の威力に段階別の倍率を掛ける。</summary>
     MultiplyPowerByTurnActivations = 613, // action category, first ordinal, factors..., maximum (reset each turn)
     /// <summary>指定状態による毎ターンのリソース回復量を、スパイクの値に置き換える。</summary>
-    StateTurnRecovery = 614, // state name, resource, amount, AnyTurn (spike replacement, not cumulative)
+    BuffTurnRecovery = 614, // buff name, resource, amount, AnyTurn (spike replacement, not cumulative)
     /// <summary>属性威力による被ダメージに、その属性に不利な属性Bの最大値を掛ける。</summary>
     AttributeWeaknessDamage = 615, // Self, HighestDisadvantageAttributeBonus
     /// <summary>この効果をカウンター効果の対象にできなくする。</summary>
     PreventCounterTarget = 616, // ThisEffect
     /// <summary>指定状態によって対象の行動を指示できるターン内の回数を変更する。</summary>
-    SetStateControlLimit = 617, // state, Turn, limit
+    SetBuffControlLimit = 617, // buff, Turn, limit
     /// <summary>自身・対象の状態と接近条件を満たすとき、該当カテゴリーの威力に倍率を掛ける。</summary>
-    ConditionalStatePower = 618, // action category, own state, target state, shared melee state, multiplier
+    ConditionalBuffPower = 618, // action category, own buff, target buff, shared melee buff, multiplier
     /// <summary>自身・対象の状態と接近条件を満たすとき、規定量以上のリソース消費を軽減する。</summary>
-    ConditionalStateCost = 619, // same first four selectors, resource, minimum base cost, delta
+    ConditionalBuffCost = 619, // same first four selectors, resource, minimum base cost, delta
     /// <summary>指定状態と接近条件による既存の威力倍率を置き換える。</summary>
-    SetConditionalStatePower = 620, // replacement multiplier for ConditionalStatePower
+    SetConditionalBuffPower = 620, // replacement multiplier for ConditionalBuffPower
     /// <summary>指定カテゴリーの条件を満たす行動で防御点を無視する。</summary>
     IgnoreDefenseForCategories = 621, // Self, categories... (all)
     /// <summary>状態による攻撃の威力に、状態付与時に決まる倍率を掛ける。</summary>
-    MultiplyStateAttackPower = 622, // local state name, factor (captured when applying the state)
+    MultiplyBuffAttackPower = 622, // local buff name, factor (captured when applying the buff)
     /// <summary>対象に付与する指定状態の持続ターン数を置き換える。</summary>
-    SetAppliedStateDuration = 623, // Target, state, replacement turns
+    SetAppliedBuffDuration = 623, // Target, buff, replacement turns
     /// <summary>指定状態が自身の被ダメージに掛ける倍率を置き換える。</summary>
-    SetStateDamageMultiplier = 624, // local state, Self, replacement damage multiplier
+    SetBuffDamageMultiplier = 624, // local buff, Self, replacement damage multiplier
     /// <summary>状態付与時のリソース回復量を決める最大値割合を置き換える。</summary>
-    SetOnAppliedStateRecovery = 625, // resource, replacement maximum percent
+    SetOnAppliedBuffRecovery = 625, // resource, replacement maximum percent
     /// <summary>指定カテゴリーのクリティカル時に威力または達成値に倍率を掛ける。</summary>
     CriticalCategoryMultiplier = 626, // action category, Power|ActionResult, factor, Stack
     /// <summary>アイテム効果の持続ターンを補正する。他の対象への使用にも適用する。</summary>
@@ -1451,7 +1451,7 @@ public enum EffectContentType
     /// <summary>次の指定回数だけ、該当カテゴリーの行動の威力に倍率を掛ける。</summary>
     NextActionPower = 639, // matching uses, action category, multiplier
     /// <summary>自身を含む味方が対象に付与した状態の数に応じて、指定カテゴリーの威力に倍率を掛ける。</summary>
-    PowerByAlliedStateTypes = 640, // action category, multiplier formula; distinct Target states applied by Self/allies
+    PowerByAlliedBuffTypes = 640, // action category, multiplier formula; distinct Target buffs applied by Self/allies
     /// <summary>このスキルの発動ロールでクリティカルになる出目の範囲を指定する。</summary>
     ThisSkillCriticalRange = 641, // inclusive lower and upper activation dice bounds
     /// <summary>このスキルのクリティカル目を指定量だけずらす。</summary>
@@ -1461,25 +1461,25 @@ public enum EffectContentType
     /// <summary>指定した2つのフェーズで自身の被ダメージに倍率を掛ける。</summary>
     PhaseDamageMultiplier = 644, // phase A OR B, incoming damage multiplier
     /// <summary>攻撃前から対象が指定状態の場合に、この攻撃の威力に倍率を掛ける。</summary>
-    PowerAgainstState = 645, // target state before this attack, multiplier (this skill only)
+    PowerAgainstBuff = 645, // target buff before this attack, multiplier (this skill only)
     /// <summary>攻撃前から対象が指定状態の場合に、指定カテゴリーの武器攻撃の威力に倍率を掛ける。</summary>
-    WeaponPowerAgainstState = 646, // weapon category, target state before this attack, multiplier
+    WeaponPowerAgainstBuff = 646, // weapon category, target buff before this attack, multiplier
     /// <summary>該当カテゴリーの行動による被ダメージに倍率を掛ける。</summary>
     IncomingCategoriesDamageMultiplier = 647, // incoming categories (comma separated, OR), multiplier
     /// <summary>自身が装備できるスキルの個数に上限を設ける。</summary>
     EquippedSkillLimit = 648, // maximum equipped skill count formula (not acquired skill count)
     /// <summary>自身のスタック数に応じて、このスキルのリソース消費を最低消費量まで減らす。</summary>
-    ThisSkillStackCost = 649, // own stack state, resource, reduction per stack, minimum cost
+    ThisSkillStackCost = 649, // own stack buff, resource, reduction per stack, minimum cost
     /// <summary>自身のスタック数が指定値以上なら、このスキルの威力に倍率を掛ける。</summary>
-    ThisSkillStackPower = 650, // own stack state, minimum stacks, multiplier; before stack removal
+    ThisSkillStackPower = 650, // own stack buff, minimum stacks, multiplier; before stack removal
     /// <summary>戦闘中の指定回数まで、2種類のリソースを任意で消費して自身に状態を付与できる。</summary>
-    OptionalSpikeState = 651, // resource A, resource B, cost each, granted own state, battle use limit; unlocked by spike stage
+    OptionalSpikeBuff = 651, // resource A, resource B, cost each, granted own buff, battle use limit; unlocked by spike stage
     /// <summary>自身のすべての能力値Bに倍率を掛ける。</summary>
     AllBonusStatsMultiplier = 652, // all ability bonuses B, multiplier (not base ability values)
     /// <summary>この攻撃に対する被ダメージの軽減割合を指定式の倍率で補正する。</summary>
     SetIncomingReductionRatio = 653,
     /// <summary>この攻撃の威力算出ではキャラクターに付与された状態の影響を除外する。</summary>
-    IgnoreCharacterStatesForPower = 654,
+    IgnoreCharacterBuffsForPower = 654,
     /// <summary>指定カテゴリーの発動ロールの達成値に倍率を掛ける。</summary>
     MultiplyCategoryActivationResult = 655,
     /// <summary>指定カテゴリーによる判定の達成値に倍率を掛ける。</summary>
@@ -1499,17 +1499,17 @@ public enum EffectContentType
     /// <summary>防御点を無視する値が対象の防御点を上回った分をスキル値に加える。</summary>
     AddExcessDefensePenetration = 663,
     /// <summary>自身と対象が同じ指定状態なら威力に倍率を掛ける。</summary>
-    SharedMeleeStatePower = 664,
+    SharedMeleeBuffPower = 664,
     /// <summary>この攻撃の威力に指定式の結果を倍率として掛ける。</summary>
     AttackPowerFormulaFactor = 665,
     /// <summary>対象が指定状態のとき威力に倍率を掛ける。</summary>
-    StateTargetPower = 666,
+    BuffTargetPower = 666,
     /// <summary>自身が指定名のスキルで得る達成値に倍率を掛ける。</summary>
     NamedSkillResultMultiplier = 667,
     /// <summary>スパイク段階に応じてロールプレイ効果の説明を置き換える。</summary>
     SetRoleplayDescription = 668,
     /// <summary>自身が指定状態のとき、指定カテゴリーのスキルによる達成値を増減する。</summary>
-    OwnStateCategoryResult = 669,
+    OwnBuffCategoryResult = 669,
     /// <summary>指定カテゴリーへの防御行動の発動に失敗した場合、被ダメージに倍率を掛ける。</summary>
     FailedDefenseIncomingMultiplier = 670,
     /// <summary>指定した種族能力値ボーナスに割合を加算する。</summary>
@@ -1579,15 +1579,15 @@ public enum EffectContentType
     /// <summary>指定した3カテゴリーの達成値に補正を加える。</summary>
     CategoryListCheckAddition = 703,
     /// <summary>状態の効果として自身の指定能力値に補正を加える。</summary>
-    StateBonusAddition = 704,
+    BuffBonusAddition = 704,
     /// <summary>状態の効果として自身の指定能力値に倍率を掛ける。</summary>
-    StateStatFactor = 705,
+    BuffStatFactor = 705,
     /// <summary>状態の効果として自身の指定能力値を所定の値として扱う。</summary>
     FixedStatValue = 706,
     /// <summary>このターン中の被ダメージに倍率を掛ける。</summary>
     IncomingDamageThisTurn = 707,
     /// <summary>対象が指定状態のとき、付与するスタック数に倍率を掛ける。</summary>
-    TargetStateStackFactor = 708,
+    TargetBuffStackFactor = 708,
     /// <summary>指定した2カテゴリーによる武器威力に倍率を掛ける。</summary>
     CategoryPairWeaponPower = 709,
     /// <summary>自身のカウンター効果の発動ロールの目標値に倍率を掛ける。</summary>
@@ -1653,7 +1653,7 @@ public enum EffectContentType
     /// <summary>式で求めた値を威力に加える。</summary>
     AddPowerFormula = 740,
     /// <summary>自身が指定状態でない場合に達成値を増減する。</summary>
-    ResultWhenLackingState = 742,
+    ResultWhenLackingBuff = 742,
     /// <summary>指示された行動の発動ロールの達成値を増減する。</summary>
     OrderedActionResultDelta = 743,
     /// <summary>そのスパイク段階で変更される効果がないことを明示する。</summary>
@@ -1673,7 +1673,7 @@ public enum EffectContentType
     /// <summary>重症ロールを行う基準となるリソースの下限値を置き換える。</summary>
     SetInjuryResourceThreshold = 752,
     /// <summary>指定状態による威力上昇の倍率を置き換える。</summary>
-    SetStatePowerIncrease = 753,
+    SetBuffPowerIncrease = 753,
     /// <summary>指定カテゴリーによる武器威力を別の式に置き換える。</summary>
     SetWeaponCategoryPower = 754,
     /// <summary>このスキルが消費する2種類のリソースの量を置き換える。</summary>
@@ -1683,7 +1683,7 @@ public enum EffectContentType
     /// <summary>アクティブ効果による指定リソースの回復量を置き換える。</summary>
     SetActiveResourceRecovery = 757,
     /// <summary>指定状態から与えるダメージを置き換える。</summary>
-    SetNamedStateDamage = 758,
+    SetNamedBuffDamage = 758,
     /// <summary>パッシブ効果で無視できる防御点の値を置き換える。</summary>
     SetDefenseIgnoredAtRank = 760,
     /// <summary>自身の指定リソースの最大値に倍率を掛ける。</summary>
@@ -1751,7 +1751,7 @@ public enum EffectContentType
     /// <summary>指定部位が空いているときのスタック獲得量を指定式に置き換える。</summary>
     EmptySlotStackFormula = 794,
     /// <summary>指定スタック数以上を残して戦闘を終えたときの、状態による任意のリソース回復を設定する。</summary>
-    SetStateBattleEndStackRecovery = 795,
+    SetBuffBattleEndStackRecovery = 795,
     /// <summary>自身の防御点に係数を掛けた分だけ、指定の防御点を得る。</summary>
     DefenseFromDefenseFactor = 797,
     /// <summary>指定したいずれかの武器を選んで該当カテゴリーを発動するとき、威力に倍率を掛ける。</summary>
@@ -1769,7 +1769,7 @@ public enum EffectContentType
     /// <summary>このスキルの発動ロールの達成値を増減する。</summary>
     SetActivationRollBonus = 804,
     /// <summary>指定状態によるリソース減少の値を置き換える。</summary>
-    SetStateResourceLossRatio = 805,
+    SetBuffResourceLossRatio = 805,
     /// <summary>次の指定回数だけ、対象が指定能力値を参照するときの達成値を補正する。</summary>
     NextStatResultPenalty = 806,
     /// <summary>アクティブ効果のダメージと、2種類のリソースを減らす割合を置き換える。</summary>
@@ -1803,7 +1803,7 @@ public enum EffectContentType
     /// <summary>指定カテゴリーを含むエリアで目標値に倍率を掛ける。</summary>
     AreaTargetMultiplier = 821,
     /// <summary>指定状態による遅延攻撃のスキル値を置き換える。</summary>
-    SetDelayedStateSkillValue = 822,
+    SetDelayedBuffSkillValue = 822,
     /// <summary>指定した能力値による行為判定の達成値に倍率を掛ける。対象能力値を順に指定し、末尾に倍率を置く。</summary>
     StatRollFactorForAction = 823,
     /// <summary>パッシブ効果で指定能力値に加える上昇量を置き換える。</summary>
@@ -1822,9 +1822,9 @@ public enum EffectContentType
     // actor, action category, factor
     /// <summary>対象が行う指定カテゴリーの行為の威力に倍率を掛ける。</summary>
     MultiplyActionPower = 830,
-    // actor, action category, state, amount
+    // actor, action category, buff, amount
     /// <summary>対象が指定カテゴリーの行為を発動した時に、指定状態のスタックを得る。</summary>
-    GainStateStacksOnAction = 831,
+    GainBuffStacksOnAction = 831,
     /// <summary>この武器を選択したスキルに限り、指定の条件と数値で判定・威力・防御点などを補正する。</summary>
     SelectedWeaponRule = 832,
     /// <summary>条件に応じて適用する補正や許可の種類と、対象・倍率などの引数を保持する。</summary>
@@ -1848,13 +1848,13 @@ public enum EffectContentType
     /// <summary>名前を参照して指定数のモンスターを召喚する。</summary>
     SummonEnemy = 846,
     /// <summary>この攻撃で対象に指定状態を付与した場合、指定ロールの結果を固定する。</summary>
-    SetRollOnInflictingState = 847,
+    SetRollOnInflictingBuff = 847,
     /// <summary>この攻撃に対する他の効果の適用を禁止する。</summary>
     PreventAttackEffects = 848,
     /// <summary>全ての味方が次の指定回数に行う、該当カテゴリーの行為の威力に倍率を適用する。</summary>
     NextAllyCategoryPower = 849,
     /// <summary>全ての敵に指定ターン数の状態を付与する。</summary>
-    ApplyTimedStateAllEnemies = 850,
+    ApplyTimedBuffAllEnemies = 850,
     /// <summary>この攻撃の被ダメージ計算に用いる防御点に倍率を適用する。</summary>
     AttackDefenseFactor = 851,
     /// <summary>自身を対象とする選択を取り消す。</summary>
@@ -1924,7 +1924,7 @@ public enum EffectContentType
     /// <summary>自身が列挙されたカテゴリーを永続的に宣言できなくなる。</summary>
     PermanentlyProhibitCategories = 884,
     /// <summary>付与から指定ターン経過後、自身のリソースを0にして指定状態を付与する。</summary>
-    DefeatAfterStateTurns = 885,
+    DefeatAfterBuffTurns = 885,
     /// <summary>スタックが指定数以上なら、ターン開始時にダメージを受ける。</summary>
     TurnStartDamageAtStacks = 886,
     /// <summary>敵を選ぶ際、選択可能な敵からランダムに対象を決める。</summary>
@@ -1938,17 +1938,17 @@ public enum EffectContentType
     /// <summary>次に発動する指定スキルの威力に倍率を掛ける。</summary>
     NextNamedSkillPower = 891,
     /// <summary>対象に指定状態がある場合、この宣言への指定カテゴリーの応答を禁止する。</summary>
-    PreventResponsesForTargetState = 892,
+    PreventResponsesForTargetBuff = 892,
     /// <summary>自身に付与された全ての状態を解除する。</summary>
-    PurgeOwnStates = 893,
+    PurgeOwnBuffs = 893,
     /// <summary>指定カテゴリーで応答する場合、攻撃に選んだ武器の耐久を0にして装備を解除する。</summary>
     DisarmRespondingWeapon = 894,
     /// <summary>達成値が指定値以上なら、対象に指定ターン数の状態を付与する。</summary>
-    TimedTargetStateAtCheck = 895,
+    TimedTargetBuffAtCheck = 895,
     /// <summary>達成値が指定値以上なら、対象に指定状態を付与する。</summary>
-    TargetStateAtCheck = 896,
+    TargetBuffAtCheck = 896,
     /// <summary>対象が指定状態なら、威力に倍率を掛ける。</summary>
-    PowerFactorAtTargetState = 897,
+    PowerFactorAtTargetBuff = 897,
     /// <summary>指定数のモンスターを召喚して発動者と接近させる。</summary>
     SummonAndEngageCaster = 898,
     /// <summary>次のターン開始時に自身が戦闘から離脱する。</summary>
@@ -1958,13 +1958,13 @@ public enum EffectContentType
     /// <summary>指定カテゴリーの達成値を増減する。</summary>
     CategoryResultOffset = 901,
     /// <summary>自身が指定状態になったとき、この効果を解除する。</summary>
-    EndOnGainingState = 902,
+    EndOnGainingBuff = 902,
     /// <summary>自身のターン開始時に指定リソースを増減する。</summary>
     TurnStartResourceOffset = 903,
     /// <summary>このターン中のクリティカルまたはファンブル判定の出目を増減する。</summary>
     ThresholdDeltaForTurn = 904,
     /// <summary>自身に対する指定の二つの状態を無効にする。</summary>
-    NegateOwnStates = 905,
+    NegateOwnBuffs = 905,
     /// <summary>自身と対象の間で、指定した二つのリソースをそれぞれ交換する。</summary>
     SwapResourcesWithTarget = 906,
     /// <summary>対象の指定リソースに、通常威力と属性威力から算出するダメージを与える。</summary>
@@ -1991,7 +1991,7 @@ public enum EffectContentType
     /// <summary>指定の称号を習得する。</summary>
     LearnNamedTitle = 955,
     /// <summary>自身の行動直前に自身の状態をすべて解除する。</summary>
-    ClearAllStatesBeforeActing = 956,
+    ClearAllBuffsBeforeActing = 956,
     /// <summary>指定した属性威力による被ダメージをゼロにする。</summary>
     ImmuneToElementDamage = 957,
     /// <summary>毎ターン、指定したリソースを回復する。</summary>
@@ -2015,17 +2015,17 @@ public enum EffectContentType
     /// <summary>一つのスキルへのカウンター回数を増やす。戦闘中の使用回数に制限がある。</summary>
     BattleLimitedCountersPerSkill = 967,
     /// <summary>指定状態による戦闘終了を防ぐ。</summary>
-    StateDoesNotEndBattle = 968,
+    BuffDoesNotEndBattle = 968,
     /// <summary>自身が必ず先行する。</summary>
     AlwaysTakeInitiative = 969,
     /// <summary>指定カテゴリーまたは状態を持つキャラクターだけが、指定行為で自身を対象にできる。</summary>
-    RequireTargeterCategoryOrState = 970,
+    RequireTargeterCategoryOrBuff = 970,
     /// <summary>自身への状態付与時に、指定の式と目標値で抵抗判定を行う。</summary>
-    RollAgainstIncomingState = 971,
+    RollAgainstIncomingBuff = 971,
     /// <summary>抵抗判定に成功した場合、状態の付与を無効にする。</summary>
-    CancelStateOnSuccessfulCheck = 972,
+    CancelBuffOnSuccessfulCheck = 972,
     /// <summary>判定に成功した場合、自身に付与された指定カテゴリーの状態をすべて解除する。</summary>
-    CleanseStateCategoryOnCheckSuccess = 973,
+    CleanseBuffCategoryOnCheckSuccess = 973,
     /// <summary>指定した二つの属性威力を含む行為を無効にする。</summary>
     ImmuneToElementPairAction = 974,
     /// <summary>指定した二つの属性威力を含む行為からの被ダメージに倍率を適用する。</summary>
@@ -2039,13 +2039,13 @@ public enum EffectContentType
     /// <summary>入力した式で自身へのダメージ軽減量を算出する。</summary>
     ReduceIncomingPowerByFormula = 979,
     /// <summary>指定状態になったとき、別のエンティティとして戦闘を再開する。</summary>
-    RestartBattleAsEntityOnState = 980,
+    RestartBattleAsEntityOnBuff = 980,
     /// <summary>ターン開始時に指定リソースを指定値にする。</summary>
     SetResourceAtTurnStart = 981,
     /// <summary>原文で効果の内容が伏せられていることを示す。</summary>
     UndisclosedEffect = 982,
     /// <summary>自身に付与される状態を無効にする。</summary>
-    ImmuneToAllStates = 983,
+    ImmuneToAllBuffs = 983,
     /// <summary>敵の指定リソースがゼロより小さい値になることを許可する。</summary>
     AllowNegativeEnemyResource = 984,
     /// <summary>敵のリソースの負値に応じて、自身の二つのリソースを回復する。</summary>
@@ -2063,13 +2063,13 @@ public enum EffectContentType
     /// <summary>敵が行動を終えるたびに指定リソースを回復する。</summary>
     RecoverAfterEnemyAction = 991,
     /// <summary>指定カテゴリーの状態を無効にする。</summary>
-    ImmuneToStateCategories = 992,
+    ImmuneToBuffCategories = 992,
     /// <summary>先行ターンを得た場合、そのターンの与ダメージに倍率を適用する。</summary>
     OpeningTurnDamageFactor = 993,
     /// <summary>例外カテゴリーの攻撃を除き、リソースが尽きたときの状態移行を次の自身のターン終了まで延期する。</summary>
-    DeferStateUnlessCategoryHit = 994,
+    DeferBuffUnlessCategoryHit = 994,
     /// <summary>戦闘開始時に指定状態のスタックを得る。</summary>
-    GainStateStacksAtBattleStart = 995,
+    GainBuffStacksAtBattleStart = 995,
     /// <summary>攻撃されたとき、攻撃した相手に指定量のダメージを与える。</summary>
     RetaliateWhenAttacked = 996,
     /// <summary>自身のターン開始時にリソースの不足量に応じて回復する。</summary>
@@ -2089,15 +2089,15 @@ public enum EffectContentType
     /// <summary>自身が与えたダメージに応じて指定リソースを回復する。</summary>
     RestoreByDamageDealt = 1004,
     /// <summary>指定カテゴリーに由来するものを除き、自身への状態付与を無効にする。</summary>
-    ImmuneToStatesExceptCategory = 1005,
+    ImmuneToBuffsExceptCategory = 1005,
     /// <summary>指定カテゴリーに由来するものを除き、自身への効果を無効にする。</summary>
     ImmuneToEffectsExceptCategory = 1006,
     /// <summary>軽減量が被ダメージを上回った分をリソース回復に変える。</summary>
     RestoreOverReducedDamage = 1007,
     /// <summary>自身のターン開始時に付与されている状態をすべて解除する。</summary>
-    ClearStatesAtOwnTurnStart = 1008,
+    ClearBuffsAtOwnTurnStart = 1008,
     /// <summary>戦闘中の全キャラクターに指定状態を付与する。</summary>
-    ApplyStateToAllCombatants = 1009,
+    ApplyBuffToAllCombatants = 1009,
     /// <summary>自身に対する行為判定の目標値を増減する。</summary>
     IncomingActionCheckDifficulty = 1010,
     /// <summary>指定した午前の時刻に戦闘を終了する。</summary>
@@ -2105,19 +2105,19 @@ public enum EffectContentType
     /// <summary>自身を対象に含む指定カテゴリーの行為の目標値に倍率を適用する。</summary>
     IncomingCategoryDifficultyFactor = 1012,
     /// <summary>毎ターンの開始時に自身に付与されたすべての状態を解除する。</summary>
-    ClearStatesAtEachTurnStart = 1013,
+    ClearBuffsAtEachTurnStart = 1013,
     /// <summary>指定状態にある敵も選択対象に含められるようにする。</summary>
-    TargetEnemiesWithState = 1014,
+    TargetEnemiesWithBuff = 1014,
     /// <summary>名前で指定したキャラクターと同じ接近グループに入る。</summary>
     EngageNamedCharacter = 1040,
     /// <summary>指定カテゴリーを持つキャラクターに指定状態を直ちに付与する。</summary>
-    ApplyImmediateStateToCategory = 1041,
+    ApplyImmediateBuffToCategory = 1041,
     /// <summary>指定リソースがしきい値以下の対象が1体以上いれば、対象の総数×指定量だけ、自身の2つのリソースをそれぞれ回復する。</summary>
     RecoverPerTargetWhenResourceLow = 1042,
     /// <summary>対象のリソースがしきい値以下のとき、この攻撃が与える指定リソースへのダメージに倍率を適用する。</summary>
     ScaleResourceDamageAtTargetThreshold = 1043,
     /// <summary>この効果で対象が指定状態になったとき、自身のリソースを回復する。</summary>
-    RecoverWhenEffectCausesState = 1044,
+    RecoverWhenEffectCausesBuff = 1044,
     /// <summary>発動ロールの結果による個数で指定アイテムを獲得する。</summary>
     CraftItemFromRolls = 1200,
     /// <summary>発動ロールの達成回数が下限に届いた時、指定個数のアイテムを製作する。</summary>
@@ -2159,7 +2159,7 @@ public enum EffectContentType
     /// <summary>対象がエリアを離れる時の耐久ロールを任意にする。</summary>
     SkipDurabilityOnAreaExit = 1219,
     /// <summary>次の指定までの状態効果を指定ターンまたは以降に限定する。</summary>
-    StateTurnScope = 1220,
+    BuffTurnScope = 1220,
     /// <summary>指定リソースが減少すると他の二つのリソースを回復する。</summary>
     RecoverTwoResourcesOnDecrease = 1221,
     /// <summary>指定主体のカテゴリーに属する達成値を補正する。</summary>
@@ -2169,7 +2169,7 @@ public enum EffectContentType
     /// <summary>このターンのリソース減少を防ぐ。</summary>
     PreventResourceDecreaseThisTurn = 1224,
     /// <summary>敵が付与した状態の効果を無効にする。</summary>
-    IgnoreEnemyStateEffects = 1225,
+    IgnoreEnemyBuffEffects = 1225,
     /// <summary>状態の付与者による指定威力の武器攻撃を指定回数受ける。</summary>
     SourceRepeatedWeaponAttack = 1226,
     /// <summary>状態の受け手を対象にした指定カテゴリーの達成値を補正する。</summary>
@@ -2217,7 +2217,7 @@ public enum EffectContentType
     /// <summary>このエリアを移動するまでの間、環境効果《指定名》及び《指定名》の効果を無効にする。</summary>
     IgnoreEnvironmentUntilLeaving = 1302,
     /// <summary>このダメージによって対象の指定リソースが指定数を下回った時、指定数ターンの間対象を《指定名》状態にする。</summary>
-    ApplyStateAfterPoolBelow = 1303,
+    ApplyBuffAfterPoolBelow = 1303,
     /// <summary>パーティメンバーの《指定名》は指定値の指定リソースと指定リソースダメージを受ける。</summary>
     DamagePartyWithTrait = 1304,
     /// <summary>パーティーメンバー全員は最後に訪れた町エリアに移動する。</summary>
@@ -2233,9 +2233,9 @@ public enum EffectContentType
     /// <summary>対象魔法が命中した時、付与されている《指定名》スタック×指定値の指定リソースを減少させる。</summary>
     OnSpellHitDamagePerStack = 1310,
     /// <summary>自身に付与されている〈指定名〉を1つ選択して解除する。</summary>
-    RemoveOneStateOfCategories = 1312,
+    RemoveOneBuffOfCategories = 1312,
     /// <summary>自身に付与されている《指定名》状態を全て解除する。</summary>
-    RemoveNamedStates = 1313,
+    RemoveNamedBuffs = 1313,
     /// <summary>自身は〈指定名〉の行動を指定数つ宣言できる。</summary>
     DeclarePhaseActions = 1314,
     /// <summary>自身はこのエリア効果の《指定名》から受ける効果を無効にする。</summary>
@@ -2307,7 +2307,7 @@ public enum EffectContentType
     /// <summary>取引は所有者が別エリアにいる、または不在でも成立する。</summary>
     AllowAbsentShopOwner = 1348,
     /// <summary>スタックが指定数以上の時《指定名》状態となる。</summary>
-    BecomeStateAtStackCount = 1349,
+    BecomeBuffAtStackCount = 1349,
     /// <summary>自身が受ける指定リソース回復効果は指定倍率倍される。</summary>
     IncomingHealingScale = 1350,
     /// <summary>自身が発動する〈指定名〉の達成値は指定量される。</summary>
@@ -2327,7 +2327,7 @@ public enum EffectContentType
     /// <summary>〈指定名〉によって自身の指定リソースが0になる時、《指定名》状態を解除して指定リソースが全回復する。</summary>
     OnCategoryDepletionRecover = 1358,
     /// <summary>ターン開始時、自身の《指定名》状態を解除する。</summary>
-    RemoveNamedStateOnTurnStart = 1360,
+    RemoveNamedBuffOnTurnStart = 1360,
     /// <summary>自身の指定リソース及び指定リソース最大値は×指定倍率倍される。</summary>
     ResourcePairMaximumScale = 1361,
     /// <summary>自身の〈指定名〉スキルによる与ダメージは×指定倍率倍される。</summary>
@@ -2351,7 +2351,7 @@ public enum EffectContentType
     /// <summary>最大値を超えた回復量を上限まで永続スタックに変換する。</summary>
     ExcessRecoveryToStacks = 1108,
     /// <summary>自身の指定カテゴリーの状態を上限個数まで選んで解除する。</summary>
-    ChooseStateCategoriesToRemove = 1109,
+    ChooseBuffCategoriesToRemove = 1109,
     /// <summary>指定量の経験値と決意をそれぞれ得る。</summary>
     GainProgressionRewards = 1110,
     /// <summary>指定名のロール表を指定回数振る。</summary>
@@ -2359,9 +2359,9 @@ public enum EffectContentType
     /// <summary>自身の状態を選びスタック数を増加させる。</summary>
     IncreaseSelectedStacks = 1112,
     /// <summary>自身が指定カテゴリーを持つ場合に状態を付与する。</summary>
-    CategorySelfState = 1113,
+    CategorySelfBuff = 1113,
     /// <summary>自身が指定種族の場合に状態を付与する。</summary>
-    RaceSelfState = 1114,
+    RaceSelfBuff = 1114,
     /// <summary>指定回数だけ指定カテゴリーのクリティカルの出目を加減する。</summary>
     NextCategoryCriticalDelta = 1115,
     /// <summary>アクティブ効果によるリソース消費量を加減する。</summary>
@@ -2417,7 +2417,7 @@ public enum EffectContentType
     /// <summary>発動ロールの結果を参照して対象への連続攻撃を解決する。</summary>
     RepeatAttackByActivationResult = 1142,
     /// <summary>自身が指定属性のダメージを受け、二つの永続状態を得る。</summary>
-    SelfElementDamageAndPersistentStates = 1143,
+    SelfElementDamageAndPersistentBuffs = 1143,
     /// <summary>自身の行為判定でクリティカルに必要な出目の下限を加減する。</summary>
     CriticalMinimumDelta = 1800,
     /// <summary>作成時のスキル枠を指定数消費して名前付きスキルを習得する。</summary>
@@ -2495,7 +2495,7 @@ public enum EffectContentType
     /// <summary>指定レベルへの昇格に必要な経験値と取得成長点を指定する。</summary>
     LevelExperienceAndGrowth = 1837,
     /// <summary>指定分類のアイテム使用時にリソースを回復し状態を得る。</summary>
-    ItemUseRecoveryAndState = 1838,
+    ItemUseRecoveryAndBuff = 1838,
     /// <summary>行為判定のクリティカルとファンブルの出目の境界を加減する。</summary>
     CriticalFumbleThresholds = 1839,
     /// <summary>指定分類のスキルを任意で指定数選び習得する。</summary>
@@ -2505,13 +2505,13 @@ public enum EffectContentType
     /// <summary>この段階で追加される最大リソースの乗数を指定する。</summary>
     RankMaximumResourceFactor = 1842,
     /// <summary>指定状態のスタックごとの最大リソース減少を置換する。</summary>
-    RankStateStackMaximumLoss = 1844,
+    RankBuffStackMaximumLoss = 1844,
     /// <summary>指定分類または名前付きスキルの宣言時に付与するスタック数を置換する。</summary>
     RankOptionalStackCount = 1845,
     /// <summary>レベル上昇に必要な経験値の軽減量を置換する。</summary>
     RankLevelCostDelta = 1846,
     /// <summary>指定状態が受けるリソース回復量の倍率を置換する。</summary>
-    RankStateRecoveryFactor = 1847,
+    RankBuffRecoveryFactor = 1847,
     /// <summary>指定した食事セット効果によるリソース低下を防止する。</summary>
     PreventMealResourceLoss = 1848,
     /// <summary>基本の行為判定達成値に対する加算値を置換する。</summary>
@@ -2527,7 +2527,7 @@ public enum EffectContentType
     /// <summary>指定ターンにこのパッシブ効果のダイスを任意で振り直せる。</summary>
     OptionalBattleTurnReroll = 1854,
     /// <summary>二つの状態で参照される能力値への補正をそれぞれ置換する。</summary>
-    RankPairedStateStats = 1855,
+    RankPairedBuffStats = 1855,
     /// <summary>次の指定回数のスキルが参照する能力値を加算する。</summary>
     NextSkillStatBonus = 1856,
     /// <summary>全滅ロールを振り直す。</summary>

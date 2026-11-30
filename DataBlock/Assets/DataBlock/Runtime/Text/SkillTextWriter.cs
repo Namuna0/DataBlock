@@ -72,12 +72,12 @@ public static partial class SkillTextConverter
         if (!ValidConditions(set)) throw new InvalidOperationException("条件集合が不正です。");
         if (set.And.Any(x => x.Type == ConditionType.IncapacitatedCheckReaction || x.Type == ConditionType.SelectCarriedWeapon)) Require(set.And.Count == 1 && set.Or.Count == 0);
         ConditionEntry meleeSelection;
-        string exceptionState;
-        if (declaration && TryMeleeStateException(set, out meleeSelection, out exceptionState))
+        string exceptionBuff;
+        if (declaration && TryMeleeBuffException(set, out meleeSelection, out exceptionBuff))
         {
             var exceptionTexts = set.And.Select(x => x == meleeSelection ? "自身と同じ接近グループの" + ConditionText(x) : ConditionText(x)).ToList();
             sb.AppendLine("【" + label + "】" + string.Join(", ", exceptionTexts));
-            sb.AppendLine("自身が《" + exceptionState + "》状態なら、接近は不要。");
+            sb.AppendLine("自身が《" + exceptionBuff + "》状態なら、接近は不要。");
             return;
         }
         var texts = set.And.Select(ConditionText).ToList();
@@ -93,14 +93,14 @@ public static partial class SkillTextConverter
         }
         sb.AppendLine("【" + label + "】" + string.Join(", ", texts));
     }
-    private static string WriteCommonGroup(List<EffectContent> contents, bool unconditional, HashSet<string> referencedStates = null)
+    private static string WriteCommonGroup(List<EffectContent> contents, bool unconditional, HashSet<string> referencedBuffs = null)
     {
         if (contents.Count > 0 && contents[0]?.Type == EffectContentType.CharacterChoice)
             return CharacterChoiceTextCodec.Write(contents);
         if (contents.Count > 0 && contents[0]?.Type == EffectContentType.RollTable)
         {
             if (!unconditional) throw new InvalidOperationException("ロール表の発動条件は表自体に指定してください。");
-            return CommonEffectRollTable.Write(contents, referencedStates);
+            return CommonEffectRollTable.Write(contents, referencedBuffs);
         }
         return CommonEffectTextCodec.WriteGroup(contents);
     }
@@ -127,7 +127,7 @@ public static partial class SkillTextConverter
                 .Select((x, i) => new { Rule = Args(x.Parameters, 6, "ReduceResourceCostPerMappedStacks")[2], Index = i })
                 .ToDictionary(x => x.Rule, x => x.Index, StringComparer.Ordinal);
             deferred = deferred.OrderBy(x => ruleOrder[Args(
-                x.Triggers[0].Conditions.And[0].Parameters, 4, "MappedStateStackInterval")[1]]).ToList();
+                x.Triggers[0].Conditions.And[0].Parameters, 4, "MappedBuffStackInterval")[1]]).ToList();
         }
         foreach (var effect in effects.Except(deferred))
             texts.AddRange(WriteEffectContents(effect));
@@ -147,7 +147,7 @@ public static partial class SkillTextConverter
             texts.AddRange(WriteEffectContents(effect));
         if (texts.Count == 0)
         {
-            if (type == EffectType.Passive && skill.Overrides.SelectMany(x => x.Contents).Any(x => x.Type == EffectContentType.OptionalSpikeState)) sb.AppendLine("【パッシブ効果】無し");
+            if (type == EffectType.Passive && skill.Overrides.SelectMany(x => x.Contents).Any(x => x.Type == EffectContentType.OptionalSpikeBuff)) sb.AppendLine("【パッシブ効果】無し");
             return;
         }
         string effectName;
@@ -227,13 +227,13 @@ public static partial class SkillTextConverter
 
     internal static string Build(SkillTextData data, bool includeHeading, string secondSpike = null, string thirdSpike = null)
     {
-        if (data == null || data.Skill == null || data.Summons == null || data.States == null || data.Skill.Choices == null || data.Skill.Choices.Any(x => x == null) || data.Summons.Any(x => x == null) || data.States.Any(x => x == null)) throw new InvalidOperationException("スキル・子スキル・召喚・状態がnullです。");
-        if (data.Skill.Choices.GroupBy(x => x.Name).Any(x => x.Count() > 1) || data.Summons.GroupBy(x => x.Name).Any(x => x.Count() > 1) || data.States.GroupBy(x => x.Name).Any(x => x.Count() > 1)) throw new InvalidOperationException("子スキル・召喚・状態の名前が重複しています。");
+        if (data == null || data.Skill == null || data.Summons == null || data.Buffs == null || data.Skill.Choices == null || data.Skill.Choices.Any(x => x == null) || data.Summons.Any(x => x == null) || data.Buffs.Any(x => x == null)) throw new InvalidOperationException("スキル・子スキル・召喚・状態がnullです。");
+        if (data.Skill.Choices.GroupBy(x => x.Name).Any(x => x.Count() > 1) || data.Summons.GroupBy(x => x.Name).Any(x => x.Count() > 1) || data.Buffs.GroupBy(x => x.Name).Any(x => x.Count() > 1)) throw new InvalidOperationException("子スキル・召喚・状態の名前が重複しています。");
         ValidateSummons(data);
-        ValidateStackStateReferences(data);
-        ValidateStateSkillReferences(data);
-        ValidateAppliedStateModifiers(data);
-        ValidateOptionalSpikeStateReferences(data);
+        ValidateStackBuffReferences(data);
+        ValidateBuffSkillReferences(data);
+        ValidateAppliedBuffModifiers(data);
+        ValidateOptionalSpikeBuffReferences(data);
         var sb = new StringBuilder();
         if (includeHeading)
         {
@@ -250,12 +250,12 @@ public static partial class SkillTextConverter
         {
             sb.AppendLine(); sb.AppendLine("《" + Need(summon.Name, "召喚名") + "》"); WriteSkill(sb, summon, summon.Stats);
         }
-        foreach (StateDefinition state in data.States)
+        foreach (BuffDefinition buff in data.Buffs)
         {
-            string categories = CategoryText(state.Categories);
-            List<string> texts = StateTexts(state);
-            if (texts.Count == 0) throw new InvalidOperationException("状態の効果が空です：" + state.Name);
-            sb.AppendLine(); sb.AppendLine(Need(state.Name, "状態名") + "効果" + categories + "：");
+            string categories = CategoryText(buff.Categories);
+            List<string> texts = BuffTexts(buff);
+            if (texts.Count == 0) throw new InvalidOperationException("状態の効果が空です：" + buff.Name);
+            sb.AppendLine(); sb.AppendLine(Need(buff.Name, "状態名") + "効果" + categories + "：");
             foreach (string text in texts) sb.AppendLine((texts.Count > 1 ? Bullet : "") + text);
         }
         if (!string.IsNullOrEmpty(data.Skill.Flavor)) { sb.AppendLine(Separator); sb.AppendLine(data.Skill.Flavor.Replace("\r\n", "\n").Replace("\r", "\n")); }

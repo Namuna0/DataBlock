@@ -49,14 +49,14 @@ internal sealed class EnemyTextConverterTests
         Assert.That(arrival.UsesPerTurn, Is.EqualTo(1));
         Assert.That(arrival.AllConditions, Is.Empty);
         Assert.That(arrival.AnyConditions.Select(x => x.Type), Is.EqualTo(new[]
-            { EnemyActionConditionType.OwnState, EnemyActionConditionType.NoSelectableEnemyInMeleeGroup }));
+            { EnemyActionConditionType.OwnBuff, EnemyActionConditionType.NoSelectableEnemyInMeleeGroup }));
         Assert.That(arrival.AnyConditions[0].Value, Is.EqualTo("接近"));
         Assert.That(arrival.AnyConditions[0].Negated, Is.True);
         Assert.That(arrival.TargetSelector, Is.EqualTo(EnemyActionTargetSelector.RandomSelectableEnemy));
         Assert.That(arrival.SkillName, Is.EqualTo("飛来"));
 
         EnemyActionRule peck = enemy.Actions[1];
-        Assert.That(peck.AllConditions.Single().Type, Is.EqualTo(EnemyActionConditionType.OwnState));
+        Assert.That(peck.AllConditions.Single().Type, Is.EqualTo(EnemyActionConditionType.OwnBuff));
         Assert.That(peck.AllConditions.Single().Negated, Is.False);
         Assert.That(peck.TargetSelector, Is.EqualTo(EnemyActionTargetSelector.RandomSelectableEnemyInMeleeGroup));
 

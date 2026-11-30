@@ -146,7 +146,7 @@ internal sealed class ItemTextConverterTests
             run.Invoke(editor, new object[] { 3 });
             var preview = ((ItemDataBlockEditor)editor).JsonPreview;
             var json = JsonNode.Parse(preview.Main)["Item"];
-            Assert.That(json["OwnSkills"][0].AsObject().ContainsKey("States"), Is.False);
+            Assert.That(json["OwnSkills"][0].AsObject().ContainsKey("Buffs"), Is.False);
             Assert.That((string)JsonNode.Parse(preview.Buff)[0]["Name"], Is.EqualTo("守護"));
             Assert.That((string)json["OwnSkills"][0]["Skill"]["Name"], Is.EqualTo("改名"));
             Assert.That(json["Skills"].AsArray().Select(s => (string)s["Skill"]["Name"]), Is.EqualTo(new[] { "予備", "見本" }));

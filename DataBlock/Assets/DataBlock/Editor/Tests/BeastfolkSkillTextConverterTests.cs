@@ -63,17 +63,17 @@ internal sealed class BeastfolkSkillTextConverterTests
         Assert.That(dog.Overrides.Single().Contents[0].Parameters, Is.EqualTo(new[] { "AllAlliesExceptSelf", "SAN", "0.86", "Optional" }));
         var wolf = data["人食い狼"];
         Assert.That(wolf.Skill.Effects.Single().Triggers[0].Conditions.And.Select(x => x.Type), Is.EqualTo(new[] { ConditionType.HasMealEffect, ConditionType.TurnNumber }));
-        Assert.That(wolf.States[0].Effects[0].Contents[0].Type, Is.EqualTo(EffectContentType.RestoreFromDamage));
-        Assert.That(wolf.States[1].Overrides[0].Contents[0].Parameters, Is.EqualTo(new[] { "Self", "攻撃", "1.2", "1.44", "1.72" }));
+        Assert.That(wolf.Buffs[0].Effects[0].Contents[0].Type, Is.EqualTo(EffectContentType.RestoreFromDamage));
+        Assert.That(wolf.Buffs[1].Overrides[0].Contents[0].Parameters, Is.EqualTo(new[] { "Self", "攻撃", "1.2", "1.44", "1.72" }));
         var fox = data["狐火"].Skill;
         Assert.That(fox.Effects.First().Contents[0].Parameters, Is.EqualTo(new[] { "Target", "PowerAndAttribute", "2d100*[魔力B]", "50*[火属性B]" }));
         Assert.That(fox.Overrides.Where(x => x.Type == EffectType.SecondSpike).SelectMany(x => x.Contents).Select(x => x.Parameters[1]), Is.EqualTo(new[] { "25+2d100*[魔力B]", "75*[火属性B]" }));
         var trap = data["木葉変化"].Summons.Single();
         Assert.That(trap.DeclarationConditions.And.Single().Parameters, Is.EqualTo(new[] { "攻撃", "Ally", "Receiver", "Automatic" }));
         Assert.That(trap.Effects.First().Triggers.Single().Timing, Is.EqualTo(TriggerTiming.AfterSkillResolution));
-        Assert.That(data["隠形の術"].States.Single().Effects.Single(x => x.Contents[0].Type == EffectContentType.RemoveState).Triggers.Select(x => x.Timing), Is.EqualTo(new[] { TriggerTiming.DamageReceived, TriggerTiming.ActionDeclared, TriggerTiming.ActionDeclared }));
+        Assert.That(data["隠形の術"].Buffs.Single().Effects.Single(x => x.Contents[0].Type == EffectContentType.RemoveBuff).Triggers.Select(x => x.Timing), Is.EqualTo(new[] { TriggerTiming.DamageReceived, TriggerTiming.ActionDeclared, TriggerTiming.ActionDeclared }));
         Assert.That(data["ベアタフネス"].Skill.Effects.SelectMany(x => x.Contents).Single(x => x.Type == EffectContentType.RestoreResource).Parameters, Is.EqualTo(new[] { "Self", "HP", "20*[生命B]" }));
-        Assert.That(data["熊奔襲"].States.Single().Effects.Single(x => x.Contents[0].Type == EffectContentType.PreventStateApplication).Contents[0].Parameters, Is.EqualTo(new[] { "Self", "Except", "熊猛襲" }));
+        Assert.That(data["熊奔襲"].Buffs.Single().Effects.Single(x => x.Contents[0].Type == EffectContentType.PreventBuffApplication).Contents[0].Parameters, Is.EqualTo(new[] { "Self", "Except", "熊猛襲" }));
     }
     [Test]
     public void SingleEntryContract_RejectsBatchAndUnresolvedTrap()
@@ -107,7 +107,7 @@ internal sealed class BeastfolkSkillTextConverterTests
                 data = SkillTextConverter.Parse(Sources()[4]); data.Skill.Overrides.Add(data.Skill.Overrides.First(x => x.Type == EffectType.SecondSpike));
                 break;
             default:
-                data = SkillTextConverter.Parse(Sources()[2]); data.States[1].Overrides[0].Contents[0].Parameters[2] = "-1";
+                data = SkillTextConverter.Parse(Sources()[2]); data.Buffs[1].Overrides[0].Contents[0].Parameters[2] = "-1";
                 break;
         }
         Assert.Throws<InvalidOperationException>(() => SkillTextConverter.Build(data));

@@ -35,7 +35,7 @@ internal sealed class DataBlockJsonExport
             {
                 var definition = item?.AsObject();
                 string name = (string)definition?["Name"];
-                if (string.IsNullOrWhiteSpace(name)) throw new InvalidOperationException($"《{source}》の{(field == nameof(SkillTextData.States) ? "Buff" : field)}に名称のない定義があります。");
+                if (string.IsNullOrWhiteSpace(name)) throw new InvalidOperationException($"《{source}》の{field}に名称のない定義があります。");
                 if (!byName.TryGetValue(name, out var variants))
                 {
                     variants = new List<Variant>();
@@ -90,7 +90,7 @@ internal sealed class DataBlockJsonExport
         {
             string source = (string)skill["Skill"]?["Name"];
             Summons.Extract(skill, "Summons", source, row, column);
-            Buff.Extract(skill, "States", source, row, column);
+            Buff.Extract(skill, nameof(SkillTextData.Buffs), source, row, column);
         }
         switch (data)
         {
@@ -104,7 +104,7 @@ internal sealed class DataBlockJsonExport
             case SiegeWeaponData _: SplitSkill(root["Action"].AsObject()); break;
             case EquipmentTextData _:
                 var equipment = root["Equipment"].AsObject();
-                Buff.Extract(equipment, "States", (string)equipment["Name"], row, column);
+                Buff.Extract(equipment, nameof(EquipmentDefinition.Buffs), (string)equipment["Name"], row, column);
                 foreach (var skill in equipment["Skills"].AsArray()) SplitSkill(skill.AsObject());
                 break;
             case ItemTextData itemData:
@@ -122,7 +122,7 @@ internal sealed class DataBlockJsonExport
                 break;
             case AreaTextData area:
                 AreaTextConverter.ValidateEventReferences(area);
-                Buff.Extract(root, "States", (string)root["Area"]["Name"], row, column);
+                Buff.Extract(root, nameof(AreaTextData.Buffs), (string)root["Area"]["Name"], row, column);
                 foreach (var encounter in root["Events"].AsArray())
                     SplitSkill(encounter["Action"].AsObject());
                 break;

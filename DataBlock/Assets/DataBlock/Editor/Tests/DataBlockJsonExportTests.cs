@@ -11,9 +11,9 @@ internal sealed class DataBlockJsonExportTests
     internal static SkillTextData ReadSkill(DataBlockJsonPreview preview)
     {
         var main = JsonNode.Parse(preview.Main).AsObject();
-        Assert.That(main.ContainsKey("Summons") || main.ContainsKey("States"), Is.False);
+        Assert.That(main.ContainsKey("Summons") || main.ContainsKey("Buffs"), Is.False);
         main.Add("Summons", JsonNode.Parse(preview.Summons).AsArray());
-        main.Add("States", JsonNode.Parse(preview.Buff).AsArray());
+        main.Add("Buffs", JsonNode.Parse(preview.Buff).AsArray());
         return JsonUtility.FromJson<SkillTextData>(main.ToJsonString());
     }
 
@@ -23,11 +23,11 @@ internal sealed class DataBlockJsonExportTests
         var enemy = new EnemyTextData();
         var trait = new SkillTextData();
         trait.Skill.Name = "波の加護";
-        trait.States.Add(new StateDefinition { Name = "加護" });
+        trait.Buffs.Add(new BuffDefinition { Name = "加護" });
         enemy.Enemy.Traits.Add(trait);
         var preview = new DataBlockJsonPreview(enemy);
         var body = JsonNode.Parse(preview.Main)["Enemy"]["Traits"][0].AsObject();
-        Assert.That(body.ContainsKey("States") || body.ContainsKey("Summons"), Is.False);
+        Assert.That(body.ContainsKey("Buffs") || body.ContainsKey("Summons"), Is.False);
         Assert.That((string)JsonNode.Parse(preview.Buff)[0]["Name"], Is.EqualTo("加護"));
     }
 
@@ -56,16 +56,16 @@ internal sealed class DataBlockJsonExportTests
     }
 
     [Test]
-    public void NestedSkillsAndEquipmentStatesUseSeparateLibraries()
+    public void NestedSkillsAndEquipmentBuffsUseSeparateLibraries()
     {
         var skill = new SkillTextData();
         skill.Skill.Name = "付与スキル";
-        skill.Skill.Flavor = "引用 \"States\" / Summons";
+        skill.Skill.Flavor = "引用 \"Buffs\" / Summons";
         skill.Summons.Add(new SummonedEntityDefinition { Name = "番人" });
-        skill.States.Add(new StateDefinition { Name = "守護" });
+        skill.Buffs.Add(new BuffDefinition { Name = "守護" });
         var equipment = new EquipmentTextData();
         equipment.Equipment.Skills.Add(skill);
-        equipment.Equipment.States.Add(new StateDefinition { Name = "霜星" });
+        equipment.Equipment.Buffs.Add(new BuffDefinition { Name = "霜星" });
         var enemy = new EnemyTextData();
         enemy.Enemy.Skills.Add(skill);
         foreach (object data in new object[] { equipment, enemy, new CharacterProfileData { Definition = skill }, new SiegeWeaponData { Action = skill } })
@@ -76,14 +76,14 @@ internal sealed class DataBlockJsonExportTests
             var nested = data == equipment ? root["Equipment"]["Skills"][0] : data == enemy ? root["Enemy"]["Skills"][0] :
                 data is CharacterProfileData ? root["Definition"] : root["Action"];
             Assert.That(nested["Skill"]["Flavor"].GetValue<string>(), Is.EqualTo(skill.Skill.Flavor));
-            Assert.That(nested.AsObject().ContainsKey("States") || nested.AsObject().ContainsKey("Summons"), Is.False);
+            Assert.That(nested.AsObject().ContainsKey("Buffs") || nested.AsObject().ContainsKey("Summons"), Is.False);
             Assert.That((string)JsonNode.Parse(preview.Summons)[0]["Name"], Is.EqualTo("番人"));
-            var states = JsonNode.Parse(preview.Buff).AsArray();
-            Assert.That(states.Select(s => (string)s["Name"]), Does.Contain("守護"));
+            var buffs = JsonNode.Parse(preview.Buff).AsArray();
+            Assert.That(buffs.Select(s => (string)s["Name"]), Does.Contain("守護"));
             if (data == equipment)
             {
-                Assert.That(root["Equipment"].AsObject().ContainsKey("States"), Is.False);
-                Assert.That(states.Select(s => (string)s["Name"]), Does.Contain("霜星"));
+                Assert.That(root["Equipment"].AsObject().ContainsKey("Buffs"), Is.False);
+                Assert.That(buffs.Select(s => (string)s["Name"]), Does.Contain("霜星"));
             }
             Assert.That(JsonUtility.ToJson(data), Is.EqualTo(before));
         }
@@ -112,11 +112,11 @@ internal sealed class DataBlockJsonExportTests
             var summons = Read("summons");
             Assert.That(summons.Count, Is.EqualTo(1));
             Assert.That(summons[0].AsObject().ContainsKey("Sources"), Is.False);
-            var states = Read("buff");
-            Assert.That(states.Count, Is.EqualTo(2));
-            Assert.That(states.Select(s => (string)s["Name"]), Is.EqualTo(new[] { "守護", "守護" }));
-            Assert.That(states[0]["Sources"].AsArray().Select(s => (string)s["Name"]), Is.EqualTo(new[] { "甲", "乙" }));
-            Assert.That((int)states[1]["Sources"][0]["Column"], Is.EqualTo(3));
+            var buffs = Read("buff");
+            Assert.That(buffs.Count, Is.EqualTo(2));
+            Assert.That(buffs.Select(s => (string)s["Name"]), Is.EqualTo(new[] { "守護", "守護" }));
+            Assert.That(buffs[0]["Sources"].AsArray().Select(s => (string)s["Name"]), Is.EqualTo(new[] { "甲", "乙" }));
+            Assert.That((int)buffs[1]["Sources"][0]["Column"], Is.EqualTo(3));
             Assert.That(export.Buff.Conflicts, Is.EqualTo(new[] { "守護" }));
             Assert.That(RulebookCsvWindow.ExportFiles(parent, "検証", cells, new DataBlockJsonExport()), Is.Not.EqualTo(folder));
 
@@ -132,13 +132,13 @@ internal sealed class DataBlockJsonExportTests
     }
 
     [Test]
-    public void BulletStateRuleStaysInTheStateBeforeTheNextChoice()
+    public void BulletBuffRuleStaysInTheBuffBeforeTheNextChoice()
     {
         const string source = "《試験》\n【説明】下記の効果を一つ選んで実行する。\n●展開\n"
             + "【アクティブ効果】自身は《守護》状態になる。\n守護効果〈顕現〉：\n"
             + "●このスタックは自身が〈攻撃〉を受けた時その威力分減少する。\n●次の選択\n【発動ロール】自動成功";
         var skill = SkillTextConverter.Parse(source);
         Assert.That(skill.Skill.Choices.Select(c => c.Name), Is.EqualTo(new[] { "展開", "次の選択" }));
-        Assert.That(skill.States.Single().Effects.Count + skill.States.Single().Overrides.Count, Is.EqualTo(1));
+        Assert.That(skill.Buffs.Single().Effects.Count + skill.Buffs.Single().Overrides.Count, Is.EqualTo(1));
     }
 }

@@ -41,10 +41,10 @@ public static partial class EquipmentTextConverter
         ValidateEquipmentValue(equipment.Value);
 
         if (equipment.EquipRequirements == null || equipment.EffectGroups == null ||
-            equipment.States == null || equipment.GradeAdjustments == null || equipment.Skills == null)
+            equipment.Buffs == null || equipment.GradeAdjustments == null || equipment.Skills == null)
             throw new InvalidOperationException("装備条件・装備効果・状態・グレード補正・装備内スキルを初期化してください。");
         if (equipment.EquipRequirements.Any(x => x == null) || equipment.EffectGroups.Any(x => x == null) ||
-            equipment.States.Any(x => x == null) || equipment.GradeAdjustments.Any(x => x == null) ||
+            equipment.Buffs.Any(x => x == null) || equipment.GradeAdjustments.Any(x => x == null) ||
             equipment.Skills.Any(x => x == null))
             throw new InvalidOperationException("装備条件・装備効果・状態・グレード補正・装備内スキルにnullがあります。");
         if (equipment.VariantGrade > 0 &&
@@ -53,7 +53,7 @@ public static partial class EquipmentTextConverter
                 "名前末尾のグレードは、補正適用済みで補正表を持たない装備のグレードと一致させてください。");
         ValidateEquipmentRequirements(equipment.EquipRequirements);
         ValidateEquipmentGradeAdjustments(equipment);
-        HashSet<string> referencedStates = ValidateEquipmentEffectGroups(equipment.EffectGroups);
+        HashSet<string> referencedBuffs = ValidateEquipmentEffectGroups(equipment.EffectGroups);
         if (equipment.WeaponModes == null || equipment.WeaponModes.Count == 1)
             throw new InvalidOperationException("武器の選択肢を使用する場合は2つ以上指定してください。");
         var modes = new HashSet<string>(StringComparer.Ordinal);
@@ -62,12 +62,12 @@ public static partial class EquipmentTextConverter
             if (mode == null || mode.EffectGroups == null || !modes.Add(Token(mode.Name, "武器の選択肢", "●【】")))
                 throw new InvalidOperationException("武器の選択肢が重複または未設定です。");
             Need(mode.WeaponPowerFormula, "選択した武器の威力");
-            referencedStates.UnionWith(ValidateEquipmentEffectGroups(mode.EffectGroups));
+            referencedBuffs.UnionWith(ValidateEquipmentEffectGroups(mode.EffectGroups));
         }
-        var ruleStates = equipment.EffectGroups.Concat(equipment.WeaponModes.SelectMany(m => m.EffectGroups))
-            .SelectMany(g => g.Effects).Concat(equipment.States.SelectMany(state => state.Effects.Concat(state.Overrides)).SelectMany(e => e.Contents))
-            .SelectMany(StateReferences);
-        ValidateEquipmentStates(equipment.States, referencedStates, ruleStates);
+        var ruleBuffs = equipment.EffectGroups.Concat(equipment.WeaponModes.SelectMany(m => m.EffectGroups))
+            .SelectMany(g => g.Effects).Concat(equipment.Buffs.SelectMany(buff => buff.Effects.Concat(buff.Overrides)).SelectMany(e => e.Contents))
+            .SelectMany(BuffReferences);
+        ValidateEquipmentBuffs(equipment.Buffs, referencedBuffs, ruleBuffs);
         ValidateEquipmentSkills(equipment.Skills);
         return equipment;
     }
@@ -211,7 +211,7 @@ public static partial class EquipmentTextConverter
     private static HashSet<string> ValidateEquipmentEffectGroups(List<EquipmentEffectGroup> groups)
     {
         var names = new HashSet<string>(StringComparer.Ordinal);
-        var referencedStates = new HashSet<string>(StringComparer.Ordinal);
+        var referencedBuffs = new HashSet<string>(StringComparer.Ordinal);
         foreach (EquipmentEffectGroup group in groups)
         {
             if (!Enum.IsDefined(typeof(EquipmentEffectSection), group.Section))
@@ -227,50 +227,50 @@ public static partial class EquipmentTextConverter
                 throw new InvalidOperationException("装備効果にnullがあります：" + group.Name);
             if (group.Effects[0].Type == EffectContentType.RollTable)
             {
-                CommonEffectRollTable.Write(group.Effects, referencedStates);
+                CommonEffectRollTable.Write(group.Effects, referencedBuffs);
                 continue;
             }
             if (group.Effects.Any(x => x.Type == EffectContentType.SelectedWeaponRule) &&
                 !group.Effects.All(x => x.Type == EffectContentType.SelectedWeaponRule))
                 throw new InvalidOperationException("同じグループの武器選択条件を統一してください：" + group.Name);
             foreach (EffectContent effect in group.Effects)
-                ValidateEquipmentEffect(effect, referencedStates);
+                ValidateEquipmentEffect(effect, referencedBuffs);
         }
-        return referencedStates;
+        return referencedBuffs;
     }
 
-    private static void ValidateEquipmentEffect(EffectContent effect, HashSet<string> referencedStates)
+    private static void ValidateEquipmentEffect(EffectContent effect, HashSet<string> referencedBuffs)
     {
         EquipmentEffectText(effect);
-        if (effect.Type == EffectContentType.GainStateStacksOnAction)
-            referencedStates.Add(effect.Parameters[2]);
+        if (effect.Type == EffectContentType.GainBuffStacksOnAction)
+            referencedBuffs.Add(effect.Parameters[2]);
     }
 
-    private static IEnumerable<string> StateReferences(EffectContent effect)
+    private static IEnumerable<string> BuffReferences(EffectContent effect)
     {
-        if (effect.Type == EffectContentType.ApplyState || effect.Type == EffectContentType.GainStack)
+        if (effect.Type == EffectContentType.ApplyBuff || effect.Type == EffectContentType.GainStack)
             yield return effect.Parameters[1];
-        foreach (string name in ReferencedRuleStates(effect)) yield return name;
+        foreach (string name in ReferencedRuleBuffs(effect)) yield return name;
     }
 
-    private static void ValidateEquipmentStates(List<StateDefinition> states,
-        HashSet<string> referencedStates, IEnumerable<string> ruleStates)
+    private static void ValidateEquipmentBuffs(List<BuffDefinition> buffs,
+        HashSet<string> referencedBuffs, IEnumerable<string> ruleBuffs)
     {
         var definitions = new HashSet<string>(StringComparer.Ordinal);
-        foreach (StateDefinition state in states)
+        foreach (BuffDefinition buff in buffs)
         {
-            string name = Token(state.Name, "状態名", "《》：:");
+            string name = Token(buff.Name, "状態名", "《》：:");
             if (!definitions.Add(name)) throw new InvalidOperationException("状態名が重複しています：" + name);
-            if (state.Categories == null) throw new InvalidOperationException("状態のカテゴリーがnullです：" + name);
-            EquipmentStateText(state, referencedStates);
+            if (buff.Categories == null) throw new InvalidOperationException("状態のカテゴリーがnullです：" + name);
+            EquipmentBuffText(buff, referencedBuffs);
         }
 
-        foreach (string reference in referencedStates)
+        foreach (string reference in referencedBuffs)
             if (!definitions.Contains(reference))
                 throw new InvalidOperationException("参照された状態の定義がありません：" + reference);
-        referencedStates.UnionWith(ruleStates);
+        referencedBuffs.UnionWith(ruleBuffs);
         foreach (string definition in definitions)
-            if (!referencedStates.Contains(definition))
+            if (!referencedBuffs.Contains(definition))
                 throw new InvalidOperationException("装備効果から参照されていない状態です：" + definition);
     }
 

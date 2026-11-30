@@ -12,9 +12,9 @@ public enum ItemGradeEffect
     /// <summary>属性ボーナス上昇の倍率を指定値に置き換える。</summary>
     ElementBonusMultiplier,
     /// <summary>対象から指定状態を任意で解除できる。</summary>
-    OptionalRemoveState,
+    OptionalRemoveBuff,
     /// <summary>対象が指定の行為判定に成功すると、指定状態を任意で解除できる。</summary>
-    OptionalRemoveStateOnCheck
+    OptionalRemoveBuffOnCheck
 }
 
 [Serializable]

@@ -85,9 +85,9 @@ public static partial class SkillTextConverter
         new CharacterTextRule("InheritTraits", "選択したモンスターと同じ特性を得る。", "SelectedMonster"),
         new CharacterTextRule("AreaMoveRecovery", "エリア移動時に全てのリソースを{0}%回復する。", "AllResources", "MaxRatio", "Percent{0}"),
         new CharacterTextRule("PartyWipeRecovery", "全滅時、{0}と{1}を{2}消費して、全リソースの回復及び《戦闘不能》と《発狂》を含むすべての状態を解除する。",
-            "{0}", "{2}", "{1}", "{2}", "AllResources", "Full", "AllStatesIncludingIncapacitationAndInsanity"),
+            "{0}", "{2}", "{1}", "{2}", "AllResources", "Full", "AllBuffsIncludingIncapacitationAndInsanity"),
         new CharacterTextRule("PartyWipeRecovery", "全滅時、{0}を{1}及び{2}を{3}消費して、全リソースの回復及び《戦闘不能》と《発狂》を含むすべての状態を解除する。",
-            "{0}", "{1}", "{2}", "{3}", "AllResources", "Full", "AllStatesIncludingIncapacitationAndInsanity"),
+            "{0}", "{1}", "{2}", "{3}", "AllResources", "Full", "AllBuffsIncludingIncapacitationAndInsanity"),
         new CharacterTextRule("PartyRaceRestriction", "種族《{0}》以外とパーティーを組むことはできない。", "{0}", "Only"),
         new CharacterTextRule("DefeatReward", "☆{0}以上の敵を倒した時、クエスト扱いで{1}と{2}を{3}獲得する。（1日{4}点まで）",
             "AtLeast", "{0}", "Quest", "{1}", "{3}", "{2}", "{3}", "Day", "{4}"),
@@ -156,7 +156,7 @@ public static partial class SkillTextConverter
                 Require(p.Length == 4 && p[1] == "AllResources" && p[2] == "MaxRatio");
                 Require(CharacterNumber(p[3]) <= 1); break;
             case "PartyWipeRecovery":
-                Require(p.Length == 8 && p[1] != p[3] && p[5] == "AllResources" && p[6] == "Full" && p[7] == "AllStatesIncludingIncapacitationAndInsanity");
+                Require(p.Length == 8 && p[1] != p[3] && p[5] == "AllResources" && p[6] == "Full" && p[7] == "AllBuffsIncludingIncapacitationAndInsanity");
                 Number(p[2], 0, "消費量"); Number(p[4], 0, "消費量"); break;
             case "PartyRaceRestriction": Require(p.Length == 3 && p[2] == "Only"); break;
             case "DefeatReward":

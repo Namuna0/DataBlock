@@ -20,7 +20,7 @@ internal sealed class EnemyBehaviorTests
         Assert.That(rule.UsesPerTurnFormula, Is.EqualTo("1d2+1"));
         Assert.That(rule.AllConditions.Single().Value, Is.EqualTo("警戒"));
         Assert.That(rule.AnyConditions.Select(c => c.Type), Is.EqualTo(new[] {
-            EnemyActionConditionType.OwnState, EnemyActionConditionType.NoSelectableEnemyInMeleeGroup }));
+            EnemyActionConditionType.OwnBuff, EnemyActionConditionType.NoSelectableEnemyInMeleeGroup }));
         Assert.That(rule.BranchRoll, Is.EqualTo("1d6"));
         Assert.That(rule.Branches.Select(b => b.MinimumRoll), Is.EqualTo(new[] { 1, 0, 5 }));
         Assert.That(rule.Branches[0].MaximumRoll, Is.EqualTo(4));
@@ -33,7 +33,7 @@ internal sealed class EnemyBehaviorTests
     }
 
     [Test]
-    public void ReactionQuotaAndStateTableUseExplicitValues()
+    public void ReactionQuotaAndBuffTableUseExplicitValues()
     {
         var actions = ParseActions("●毎ターン2回まで、自身への達成値50以上の〈攻撃〉に対して2回連続で《試験》を発動する。\n" +
             "●スタンバイフェーズ、《凍結》状態の敵全員に《確認》を発動する。").Enemy.Actions;
@@ -56,7 +56,7 @@ internal sealed class EnemyBehaviorTests
         Assert.That(all.TargetSelector, Is.EqualTo(EnemyActionTargetSelector.AllEnemies));
         Assert.That(all.SelectableOnly, Is.True);
         var threshold = all.TargetFilters.Single();
-        Assert.That(threshold.Type, Is.EqualTo(EnemyTargetFilterType.StateStacksAtLeast));
+        Assert.That(threshold.Type, Is.EqualTo(EnemyTargetFilterType.BuffStacksAtLeast));
         Assert.That(threshold.Values, Is.EqualTo(new[] { "印", "2" }));
         var reaction = parsed.Enemy.Actions[1];
         Assert.That(reaction.Timing, Is.EqualTo(EnemyActionTiming.Reaction));
@@ -84,9 +84,9 @@ internal sealed class EnemyBehaviorTests
         Assert.Throws<InvalidOperationException>(() => ParseActions("●毎ターン1回、ダイスロール1d3\n- " + first + "：《甲》を発動する。\n- " + second + "：《乙》を発動する。"));
     }
 
-    [TestCase("達成値が次の時、対象に2ターン状態を付与する。\n- 99～104：《凍結》", "TargetStateFromAchievement")]
-    [TestCase("対象はダイスロール1d6を行い、2ターンの間次の状態が付与される。\n1：《凍結》\n2～6：何もなし", "TargetStateFromTargetRoll")]
-    public void SharesStateTablesWithSkillConverter(string body, string kind)
+    [TestCase("達成値が次の時、対象に2ターン状態を付与する。\n- 99～104：《凍結》", "TargetBuffFromAchievement")]
+    [TestCase("対象はダイスロール1d6を行い、2ターンの間次の状態が付与される。\n1：《凍結》\n2～6：何もなし", "TargetBuffFromTargetRoll")]
+    public void SharesBuffTablesWithSkillConverter(string body, string kind)
     {
         var data = SkillTextConverter.Parse("《試験》\n〈魔法〉\n【アクティブ効果】" + body);
         var table = data.Skill.Effects.Single().Contents;

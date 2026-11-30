@@ -78,7 +78,7 @@ public static partial class ItemTextConverter
                 else
                 {
                     project.Skill.Choices.Add(entry.Skill);
-                    project.States.AddRange(entry.States);
+                    project.Buffs.AddRange(entry.Buffs);
                     project.Summons.AddRange(entry.Summons);
                 }
             }

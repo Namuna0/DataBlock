@@ -30,7 +30,7 @@ public enum ConditionType
     /// <summary>行為が指定カテゴリーに属することを条件とする。</summary>
     ActionCategory = 4,
     /// <summary>指定した相手との状態が解除された時に成立する。</summary>
-    RelatedStateRemoved = 5,
+    RelatedBuffRemoved = 5,
     /// <summary>指定量のリソースを消費することを要求する。</summary>
     SpendResource = 6,
     /// <summary>装備中の指定カテゴリーの武器を指定数選ぶ。</summary>
@@ -42,9 +42,9 @@ public enum ConditionType
     /// <summary>選んだアイテム自体の宣言条件を満たすことを要求する。</summary>
     SelectedItemConditionsMet = 10,
     /// <summary>攻撃で指定の状態を付与したことを条件とする。</summary>
-    AttackAppliedState = 11,
+    AttackAppliedBuff = 11,
     /// <summary>自身が受けている指定カテゴリーの状態から指定数を選ぶ。</summary>
-    SelectOwnState = 12,
+    SelectOwnBuff = 12,
     /// <summary>自身と指定の接近関係にあるキャラクターから、指定カテゴリーの行為を受けた時に成立する。</summary>
     ReceiveFromCharacter = 13,
     /// <summary>指定カテゴリーの装備を身に着けていることを要求する。</summary>
@@ -66,7 +66,7 @@ public enum ConditionType
     /// <summary>指定したカテゴリーの武器を条件の対象から除く。</summary>
     ExcludedWeaponCategories = 22,
     /// <summary>自身が指定の状態であることを要求する。</summary>
-    OwnState = 23,
+    OwnBuff = 23,
 
     /// <summary>複数の候補カテゴリーのいずれかに属する装備中の武器を指定数選ぶ。</summary>
     SelectEquippedWeaponFromCategories = 24,
@@ -98,7 +98,7 @@ public enum ConditionType
     /// <summary>指定したリソースの現在値をしきい値と比較する。</summary>
     ResourceValue = 37,
     /// <summary>属性に対応する状態のスタックが指定数たまるごとに成立する。</summary>
-    MappedStateStackInterval = 38,
+    MappedBuffStackInterval = 38,
     /// <summary>装備してから指定日数以上が経過していることを要求する。</summary>
     MinimumEquippedDays = 39,
     /// <summary>指定キャラクターがパーティーにいることを要求する。</summary>
@@ -114,7 +114,7 @@ public enum ConditionType
     /// <summary>戦闘のターン数が指定した開始ターンから終了ターンまでの範囲にある時に成立する。</summary>
     BattleTurnRange = 45, // first turn, last turn (inclusive)
     /// <summary>自身が指定カテゴリーのいずれかに属する状態を受けていることを要求する。</summary>
-    OwnStateCategories = 46, // Any, categories... (not individual state names)
+    OwnBuffCategories = 46, // Any, categories... (not individual buff names)
     /// <summary>発動したスキルを名前で指定する。</summary>
     ActionName = 47, // named skill, not a category
     /// <summary>攻撃に属性ボーナスに由来する威力が含まれていることを要求する。</summary>
@@ -128,13 +128,13 @@ public enum ConditionType
     /// <summary>指定した種族カテゴリーを除いて対象を選ぶ。</summary>
     ExcludeTargetRaces = 52, // character count, excluded race categories...
     /// <summary>指定の状態スタックが必要数以上あるキャラクターを選ぶ。</summary>
-    TargetStackMinimum = 53, // state, minimum, character count
+    TargetStackMinimum = 53, // buff, minimum, character count
     /// <summary>キャラクター以外も含めて、任意の対象を指定数選ぶ。</summary>
     SelectAnyTarget = 54, // count (including non-character roleplay targets)
     /// <summary>自身が指定の状態を受けていないことを要求する。</summary>
-    WithoutOwnState = 55, // state
+    WithoutOwnBuff = 55, // buff
     /// <summary>戦闘中に指定状態の自身が行為判定へ反応できる回数と、その回数を戻す条件を定める。</summary>
-    IncapacitatedCheckReaction = 56, // state, Battle, limit, AnyCharacterAction, reset action category
+    IncapacitatedCheckReaction = 56, // buff, Battle, limit, AnyCharacterAction, reset action category
     /// <summary>種族を選択する時点で習得する。</summary>
     AtRaceSelection = 57, // unspecified optional/automatic acquisition
     /// <summary>指定カテゴリーの行為を受けるとリソースが指定値以下になる場合に成立する。</summary>
@@ -148,11 +148,11 @@ public enum ConditionType
     /// <summary>エリアが指定カテゴリーに属していないことを要求する。</summary>
     AreaWithoutCategory = 62, // excluded area category
     /// <summary>指定状態のキャラクターを、指定人数またはその人数を上限として選ぶ。</summary>
-    SelectCharactersWithState = 63, // state, count, optional Exact|UpTo (omitted = Exact)
+    SelectCharactersWithBuff = 63, // buff, count, optional Exact|UpTo (omitted = Exact)
     /// <summary>敵が指定カテゴリーの行為を行った時、その敵を対象に自動発動する。</summary>
     AutomaticEnemyAction = 64, // triggering action category; target its enemy source
     /// <summary>自身に指定の状態が付与された時に成立する。</summary>
-    OwnStateApplied = 65, // declaration on becoming this state, not while remaining in it
+    OwnBuffApplied = 65, // declaration on becoming this buff, not while remaining in it
     /// <summary>自身を除いて指定人数のキャラクターを選ぶ。</summary>
     SelectCharactersExceptSelf = 66, // exact count
     /// <summary>指定の種族カテゴリーに属し、指定の特性を習得しているキャラクターを選ぶ。</summary>
@@ -216,9 +216,9 @@ public enum ConditionType
     /// <summary>自身の所持品から指定数のアイテムを選ぶ。</summary>
     SelectOwnedItem = 96,
     /// <summary>自身に付与されている状態を指定数選ぶ。</summary>
-    SelectOwnStates = 97,
+    SelectOwnBuffs = 97,
     /// <summary>指定人数のキャラクターに付与されている状態を指定数選ぶ。</summary>
-    SelectCharacterStates = 98,
+    SelectCharacterBuffs = 98,
     /// <summary>味方キャラクター全員を選ぶ。</summary>
     SelectAllAllies = 99,
     /// <summary>指定人数の味方キャラクターを選ぶ。</summary>
@@ -230,19 +230,19 @@ public enum ConditionType
     /// <summary>自身を含む味方の人数が必要数以上の時に成立する。</summary>
     MinimumAlliesIncludingSelf = 103,
     /// <summary>同じ接近グループから指定状態のキャラクターを指定人数選ぶ。</summary>
-    SelectMeleeStateCharacter = 104,
+    SelectMeleeBuffCharacter = 104,
     /// <summary>指定状態のキャラクターを上限人数まで重複せずに選ぶ。</summary>
-    SelectStateCharactersDistinct = 105,
+    SelectBuffCharactersDistinct = 105,
     /// <summary>同じ接近グループにいる攻撃対象を指定人数選ぶ。</summary>
     SelectMeleeAttackTarget = 106,
     /// <summary>同じ接近グループにいる攻撃対象を上限人数まで重複せずに選ぶ。</summary>
     SelectDistinctMeleeAttackTargets = 107,
     /// <summary>指定状態を受けている相手を対象にする。</summary>
-    SelectStateReceiver = 108,
+    SelectBuffReceiver = 108,
     /// <summary>この装備を身に着けているキャラクターを対象にする。</summary>
     SelectWearer = 109,
     /// <summary>自身が指定状態を付与した相手を対象にする。</summary>
-    SelectOwnStateRecipient = 110,
+    SelectOwnBuffRecipient = 110,
     /// <summary>エリアごとの使用回数を制限する。</summary>
     AreaUseLimit = 111,
     /// <summary>戦闘開始から数えて指定ターン以降であることを要求する。</summary>
@@ -264,11 +264,11 @@ public enum ConditionType
     /// <summary>自身が指定の種類のロールを行う時に成立する。</summary>
     OwnRollTiming = 120,
     /// <summary>自身が状態を付与された時に成立する。</summary>
-    ReceivedState = 121,
+    ReceivedBuff = 121,
     /// <summary>自身に指定のロールによる状態が付与された時に成立する。</summary>
-    StateFromRoll = 122,
+    BuffFromRoll = 122,
     /// <summary>指定能力値を変化させるバフを自身が受けている時に成立する。</summary>
-    StateBuffOnStat = 123,
+    BuffOnStat = 123,
     /// <summary>二つの指定カテゴリーのいずれかの行為を受けた相手を対象にする。</summary>
     ReceivesAnyOfTwoActions = 124,
     /// <summary>指定カテゴリーの行為を受けたキャラクターを指定人数選ぶ。</summary>
@@ -282,7 +282,7 @@ public enum ConditionType
     /// <summary>アイテムを使用したキャラクターを指定人数選ぶ。</summary>
     SelectItemUser = 129,
     /// <summary>指定カテゴリーの行為を受けた相手で、かつ指定状態の相手を対象にする。</summary>
-    SelectAttackedStateHolder = 130,
+    SelectAttackedBuffHolder = 130,
     /// <summary>装備部位が両手である装備中のアイテムを指定カテゴリーから選ぶ。</summary>
     SelectTwoHandEquipment = 131,
     /// <summary>戦闘中に宣言されたスキルを選ぶ。</summary>
@@ -302,7 +302,7 @@ public enum ConditionType
     /// <summary>所持品から指定カテゴリーのアイテムを指定する。</summary>
     SelectInventoryCategory = 139,
     /// <summary>自身に指定名の状態が付与されていることを要求する。</summary>
-    OwnStatePresent = 140,
+    OwnBuffPresent = 140,
     /// <summary>指定カテゴリーのスキルを一つでも習得しているキャラクターを選ぶ。</summary>
     PossessesAnySkillCategory = 141,
     /// <summary>指定カテゴリーの発動ロールが通常失敗になった時に成立する。</summary>
@@ -318,7 +318,7 @@ public enum ConditionType
     /// <summary>指定スキルが必要なスパイク段階以上であることを要求する。</summary>
     SourceSkillSpike = 147,
     /// <summary>指定カテゴリーの行為とバフ付与の両方を受けた相手を対象にする。</summary>
-    SelectActionAndStateUser = 148,
+    SelectActionAndBuffUser = 148,
     /// <summary>所持している指定カテゴリーの品を任意の数選び、併せて指定カテゴリーの武器を選ぶ。</summary>
     SelectOwnedCategoryAnyAndWeapon = 149,
     /// <summary>指定スキルと、それ以外に指定数の該当スキルを習得していることを要求する。</summary>
@@ -328,7 +328,7 @@ public enum ConditionType
     /// <summary>指定カテゴリーの行為の対象に選ばれた味方を対象にする。</summary>
     AlliedActionTarget = 152,
     /// <summary>指定カテゴリーの状態を受けているキャラクターを対象にする。</summary>
-    IsStateCategoryTarget = 153,
+    IsBuffCategoryTarget = 153,
     /// <summary>敵を上限人数までランダムに選び、同じ敵の重複を許す。</summary>
     RandomEnemyWithRepeats = 154,
     /// <summary>指定カテゴリーの行為を発動したキャラクターを対象にする。</summary>
@@ -336,7 +336,7 @@ public enum ConditionType
     /// <summary>自身が召喚・所持しているペットを選ぶ。</summary>
     ChooseOwnedPetAction = 156,
     /// <summary>対象が状態付与を含む効果を受けた時に成立する。</summary>
-    IncomingStateApplication = 157,
+    IncomingBuffApplication = 157,
     /// <summary>装備条件を指定クラスの記載に従って扱う。</summary>
     EquipByClassDescription = 158,
     /// <summary>条件を満たした際に自動で習得する。</summary>
@@ -396,13 +396,13 @@ public enum ConditionType
     /// <summary>自身を除く味方キャラクターを上限人数まで選ぶ。</summary>
     SelectOtherAlliesUpTo = 186,
     /// <summary>指定カテゴリーの状態を受けていないキャラクターを指定人数選ぶ。</summary>
-    SelectWithoutStateCategory = 187,
+    SelectWithoutBuffCategory = 187,
     /// <summary>キャラクターに付与された二つの指定カテゴリーの状態から指定数を選ぶ。</summary>
-    SelectCharacterStateOfCategories = 188,
+    SelectCharacterBuffOfCategories = 188,
     /// <summary>キャラクターが二つの指定カテゴリーの行為をともに受けた時に成立する。</summary>
     AnyoneReceivesBoth = 189,
     /// <summary>指定状態の相手を行為の発生元とする。</summary>
-    FromStateRecipient = 190,
+    FromBuffRecipient = 190,
     /// <summary>使用できる通算回数を指定回数に制限する。</summary>
     OneTimeLimit = 191,
     /// <summary>別エリアにいる、過去に必要回数以上ロールプレイをした相手を選ぶ。</summary>
@@ -410,9 +410,9 @@ public enum ConditionType
     /// <summary>以降の指定回数のスキルでは、選択可能な敵が必要数いれば敵をランダムに選ぶ。</summary>
     NextUsesMustPickRandomEnemy = 193,
     /// <summary>味方キャラクターに付与された状態を指定数選ぶ。</summary>
-    SelectAlliedStates = 194,
+    SelectAlliedBuffs = 194,
     /// <summary>自身が指定状態になって戦闘を終えた後に成立する。</summary>
-    EndBattleInState = 195,
+    EndBattleInBuff = 195,
     /// <summary>指定の行為を宣言した敵のうち、二つの除外カテゴリーのどちらにも該当しない敵に自動発動する。</summary>
     AutoEnemyExceptTwoCategories = 196,
     /// <summary>同じ接近グループから指定カテゴリーを除いてキャラクターを選ぶ。</summary>
@@ -464,13 +464,13 @@ public enum ConditionType
     /// <summary>同じ接近グループから攻撃対象を選ぶ。人数は指定しない。</summary>
     SelectMeleeAttackTargetUnspecified = 220,
     /// <summary>同じ接近グループの指定状態のキャラクターが、指定カテゴリーの行為の対象になった時に成立する。</summary>
-    MeleeStateTargetOfAction = 221,
+    MeleeBuffTargetOfAction = 221,
     /// <summary>戦闘開始から数えて指定ターン目であることを要求する。</summary>
     BattleTurnNumber = 222,
     /// <summary>自身がアクティブ効果によるダメージを受けた時に成立する。</summary>
     IncomingActiveDamage = 223,
     /// <summary>キャラクターが受けている指定カテゴリーの状態を指定数選ぶ。</summary>
-    SelectCharacterStateByCategory = 224,
+    SelectCharacterBuffByCategory = 224,
     /// <summary>自身に対して発動した指定カテゴリーの行為を対象にする。</summary>
     IncomingCategoryOnSelf = 225,
     /// <summary>発動者が選んだ対象を引き継いで発動する。</summary>
@@ -508,7 +508,7 @@ public enum ConditionType
     /// <summary>自身のターンに同じ対象へこの武器で指定回数以上ダメージを与える。</summary>
     RepeatedWeaponDamageOwnTurn = 242,
     /// <summary>自身が敵に状態を付与した時に成立する。</summary>
-    ApplyStateToEnemy = 243,
+    ApplyBuffToEnemy = 243,
     /// <summary>誰かの指定リソースが最大値に対する指定割合以下になった時に成立する。</summary>
     AnyResourceFractionAtMost = 244,
     /// <summary>特定の能力値を参照する行為判定でファンブルが出た時に成立する。</summary>

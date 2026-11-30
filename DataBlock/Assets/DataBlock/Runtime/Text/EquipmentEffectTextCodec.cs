@@ -21,7 +21,7 @@ public static partial class EquipmentTextConverter
             text = named.Groups[2].Value.Trim();
         }
 
-        if (!CommonEffectRollTable.TryRead(text, lines, ref index, end, definition => TryReadEquipmentState(owner, definition), out var contents))
+        if (!CommonEffectRollTable.TryRead(text, lines, ref index, end, definition => TryReadEquipmentBuff(owner, definition), out var contents))
         {
             if (!CommonEffectTextCodec.TryRead(text, out contents))
                 throw new InvalidOperationException("未対応の装備効果です：" + text);
@@ -97,15 +97,15 @@ public static partial class EquipmentTextConverter
         equipment.GradeAdjustments.Add(adjustment);
     }
 
-    private static bool TryReadEquipmentState(EquipmentDefinition equipment, string line)
+    private static bool TryReadEquipmentBuff(EquipmentDefinition equipment, string line)
     {
         int index = 0;
-        return TryReadEquipmentState(equipment, new[] { line }, ref index, 0);
+        return TryReadEquipmentBuff(equipment, new[] { line }, ref index, 0);
     }
 
-    private static bool TryReadEquipmentState(EquipmentDefinition equipment, string[] lines, ref int index, int end)
+    private static bool TryReadEquipmentBuff(EquipmentDefinition equipment, string[] lines, ref int index, int end)
     {
-        if (!SkillTextConverter.TryStateHeader(SyntaxLine(lines[index]), out var state, out string body, allowShorthand: true)) return false;
+        if (!SkillTextConverter.TryBuffHeader(SyntaxLine(lines[index]), out var buff, out string body, allowShorthand: true)) return false;
         if (body.Length > 0 && !ReadBody(body, ref index)) return false;
         int next = index + 1;
         while (next <= end)
@@ -114,19 +114,19 @@ public static partial class EquipmentTextConverter
             if (!(line.StartsWith("・") || line.StartsWith("*") || line.StartsWith("さらに") ||
                 line.StartsWith("この効果を解除") || line.StartsWith("スタックが偶数") ||
                 line.StartsWith("●この状態") || line.StartsWith("適用後スタック"))) break;
-            if (SkillTextConverter.TryStateHeader(line, out _, out _, allowShorthand: true) || !ReadBody(Unbullet(line), ref next)) break;
+            if (SkillTextConverter.TryBuffHeader(line, out _, out _, allowShorthand: true) || !ReadBody(Unbullet(line), ref next)) break;
             index = next++;
         }
-        if (state.Effects.Count + state.Overrides.Count == 0) return false;
-        SkillTextConverter.NormalizeStateTrigger(state);
-        equipment.States.Add(state);
+        if (buff.Effects.Count + buff.Overrides.Count == 0) return false;
+        SkillTextConverter.NormalizeBuffTrigger(buff);
+        equipment.Buffs.Add(buff);
         return true;
 
         bool ReadBody(string text, ref int row)
         {
-            if (!CommonEffectRollTable.TryRead(text, lines, ref row, end, definition => TryReadEquipmentState(equipment, definition), out var effects))
-                return SkillTextConverter.ReadStateText(state, text);
-            state.Effects.Add(new EffectDefinition { Type = EffectType.Passive, Contents = effects });
+            if (!CommonEffectRollTable.TryRead(text, lines, ref row, end, definition => TryReadEquipmentBuff(equipment, definition), out var effects))
+                return SkillTextConverter.ReadBuffText(buff, text);
+            buff.Effects.Add(new EffectDefinition { Type = EffectType.Passive, Contents = effects });
             return true;
         }
     }
@@ -165,12 +165,12 @@ public static partial class EquipmentTextConverter
             string.Join(", ", parts);
     }
 
-    private static string EquipmentStateText(StateDefinition state, HashSet<string> referencedStates = null)
+    private static string EquipmentBuffText(BuffDefinition buff, HashSet<string> referencedBuffs = null)
     {
-        var texts = SkillTextConverter.StateTexts(state, referencedStates);
-        if (texts.Count == 0) throw new InvalidOperationException("状態の効果が空です：" + state.Name);
-        return Token(state.Name, "状態名", "《》：:") + "効果" +
-            (state.Categories.Count == 0 ? "" : CategoryText(state.Categories)) + "：" + string.Join("\n・", texts);
+        var texts = SkillTextConverter.BuffTexts(buff, referencedBuffs);
+        if (texts.Count == 0) throw new InvalidOperationException("状態の効果が空です：" + buff.Name);
+        return Token(buff.Name, "状態名", "《》：:") + "効果" +
+            (buff.Categories.Count == 0 ? "" : CategoryText(buff.Categories)) + "：" + string.Join("\n・", texts);
     }
 
     private static int SignedInteger(string value, string label)

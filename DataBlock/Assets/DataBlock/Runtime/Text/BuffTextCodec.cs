@@ -12,7 +12,7 @@ public static partial class SkillTextConverter
         return tier.Success ? "スタック数" + tier.Groups[1].Value + "：" + tier.Groups[2].Value : null;
     }
 
-    internal static bool TryStateHeader(string line, out StateDefinition state, out string body, bool allowShorthand = false)
+    internal static bool TryBuffHeader(string line, out BuffDefinition buff, out string body, bool allowShorthand = false)
     {
         string text = Unbullet(line);
         var header = M(text, @"^(?<name>[^・⚫【《：:〈〉][^⚫【《：:〈〉]*?)効果(?<tags>(?:〈[^〉]+〉)*)(?:[：:]|(?<=〉)(?=自身))(?<body>.*)$");
@@ -20,9 +20,9 @@ public static partial class SkillTextConverter
             header = M(text, @"^(?:《(?<name>[^》]+)》|(?<name>[^《【●：:〈〉]+?))(?:効果)?(?<tags>(?:〈[^〉]+〉)+|効果)(?:効果)?[：:](?<body>.*)$");
         if (header.Success && header.Groups["name"].Value != "効果")
         {
-            state = new StateDefinition { Name = Need(header.Groups["name"].Value, "状態名") };
+            buff = new BuffDefinition { Name = Need(header.Groups["name"].Value, "状態名") };
             string tags = header.Groups["tags"].Value;
-            if (tags.Length > 0 && tags != "効果") state.Categories = Categories(tags);
+            if (tags.Length > 0 && tags != "効果") buff.Categories = Categories(tags);
             body = header.Groups["body"].Value.Trim();
             return true;
         }
@@ -31,33 +31,33 @@ public static partial class SkillTextConverter
             var shorthand = M(text, @"^([^《【●：:]+)[：:](自身の.+?は[×x].+?される[。.]?)$");
             if (shorthand.Success)
             {
-                state = new StateDefinition { Name = Need(shorthand.Groups[1].Value, "状態名"), Categories = new List<string> { "スタック" } };
+                buff = new BuffDefinition { Name = Need(shorthand.Groups[1].Value, "状態名"), Categories = new List<string> { "スタック" } };
                 body = shorthand.Groups[2].Value;
                 return true;
             }
         }
-        state = null;
+        buff = null;
         body = "";
         return false;
     }
 
-    internal static void NormalizeStateTrigger(StateDefinition state)
+    internal static void NormalizeBuffTrigger(BuffDefinition buff)
     {
-        if (state.Effects.Count != 0 || state.Overrides.Count != 1 ||
-            state.Trigger.Timing != TriggerTiming.Always || !Empty(state.Trigger.Conditions)) return;
-        var modifier = state.Overrides[0];
+        if (buff.Effects.Count != 0 || buff.Overrides.Count != 1 ||
+            buff.Trigger.Timing != TriggerTiming.Always || !Empty(buff.Trigger.Conditions)) return;
+        var modifier = buff.Overrides[0];
         if (modifier.Triggers.Count != 1) return;
         var trigger = modifier.Triggers[0];
         if (trigger.Timing != TriggerTiming.IncomingDamage && trigger.Timing != TriggerTiming.AttackPower) return;
-        state.Trigger = trigger;
+        buff.Trigger = trigger;
         modifier.Triggers.Clear();
     }
 
-    private static void AddStateEffect(StateDefinition state, List<TriggerDefinition> triggers, params EffectContent[] contents)
+    private static void AddBuffEffect(BuffDefinition buff, List<TriggerDefinition> triggers, params EffectContent[] contents)
     {
-        state.Effects.Add(new EffectDefinition { Type = EffectType.Passive, Triggers = triggers, Contents = contents.ToList() });
+        buff.Effects.Add(new EffectDefinition { Type = EffectType.Passive, Triggers = triggers, Contents = contents.ToList() });
     }
-    private static bool ReadStateLine(StateDefinition state, string text, bool compound = false, bool allowSkillSentences = true)
+    private static bool ReadBuffLine(BuffDefinition buff, string text, bool compound = false, bool allowSkillSentences = true)
     {
         string source = Unbullet(text);
         source = RegexReplace(source, @"^(?:さらに、?)?自身が([A-Z]+)ダメージを受ける時、その\1ダメージは×([0-9.]+)倍される。?$", "自身が受ける$1ダメージは×$2倍される。");
@@ -81,109 +81,109 @@ public static partial class SkillTextConverter
         if (text.StartsWith("状態説明：", StringComparison.Ordinal) || M(text, @"^(?:.+ような痛みが襲います|元気が湧いてくる)。?$").Success)
         {
             string description = text.StartsWith("状態説明：", StringComparison.Ordinal) ? text.Substring(5) : text;
-            state.Effects.Add(new EffectDefinition { Type = EffectType.Roleplay,
+            buff.Effects.Add(new EffectDefinition { Type = EffectType.Roleplay,
                 Contents = new List<EffectContent> { Content(EffectContentType.RoleplayDescription, Need(description, "状態説明")) } });
             return true;
         }
         if (compound)
         {
-            if (ReadSemanticRule(null, state, EffectType.Passive, text) || ReadCompoundStatePower(state, text)) return true;
+            if (ReadSemanticRule(null, buff, EffectType.Passive, text) || ReadCompoundBuffPower(buff, text)) return true;
             if (!CommonEffectTextCodec.TryReadRuleContents(text, out var clauses)) return false;
-            AddStateEffect(state, NoTriggers(), clauses.ToArray());
+            AddBuffEffect(buff, NoTriggers(), clauses.ToArray());
             return true;
         }
-        if (ReadStateEffectStatement(state, text)) return true;
+        if (ReadBuffEffectStatement(buff, text)) return true;
         Match m = M(text, @"^自身のターン開始時に対象を(.+?)の威力で攻撃する。?$");
         if (m.Success)
         {
-            AddStateEffect(state, On(Trigger(TriggerTiming.TurnStart, Condition(ConditionType.TurnOwner, "Self"))),
+            AddBuffEffect(buff, On(Trigger(TriggerTiming.TurnStart, Condition(ConditionType.TurnOwner, "Self"))),
                 Content(EffectContentType.SkillAttack, "Target", m.Groups[1].Value)); return true;
         }
         m = M(text, @"^自身は毎ターン開始時《([^》]+)》状態になる。?$");
         if (m.Success)
         {
-            AddStateEffect(state, On(Trigger(TriggerTiming.TurnStart, Condition(ConditionType.TurnOwner, "Any"))), Content(EffectContentType.ApplyState, "Self", m.Groups[1].Value)); return true;
+            AddBuffEffect(buff, On(Trigger(TriggerTiming.TurnStart, Condition(ConditionType.TurnOwner, "Any"))), Content(EffectContentType.ApplyBuff, "Self", m.Groups[1].Value)); return true;
         }
         m = M(text, @"^自身は自身のターン開始時に(.+?)のダメージを受ける。?$");
         if (m.Success)
         {
-            AddStateEffect(state, On(Trigger(TriggerTiming.TurnStart, Condition(ConditionType.TurnOwner, "Self"))), Content(EffectContentType.Damage, "Self", m.Groups[1].Value)); return true;
+            AddBuffEffect(buff, On(Trigger(TriggerTiming.TurnStart, Condition(ConditionType.TurnOwner, "Self"))), Content(EffectContentType.Damage, "Self", m.Groups[1].Value)); return true;
         }
         if (CommonEffectTextCodec.TryReadAbilityCheckMultiplier(text, out var checkMultiplier))
         {
-            AddOverride(state.Overrides, EffectType.Passive, NoTriggers(), checkMultiplier);
+            AddOverride(buff.Overrides, EffectType.Passive, NoTriggers(), checkMultiplier);
             return true;
         }
         m = M(text, @"^この状態は付与者が戦闘不能になった時[、,]\s*解除される。?$");
         if (m.Success)
         {
-            AddStateEffect(state, On(Trigger(TriggerTiming.CharacterIncapacitated, Condition(ConditionType.ActionSource, "Applier"))), Content(EffectContentType.RemoveState, "Self", state.Name)); return true;
+            AddBuffEffect(buff, On(Trigger(TriggerTiming.CharacterIncapacitated, Condition(ConditionType.ActionSource, "Applier"))), Content(EffectContentType.RemoveBuff, "Self", buff.Name)); return true;
         }
         m = M(text, @"^(自身|対象|付与者)の被ダメ(?:ー|―)?ジ(?:が|は)×?(.+?)倍される。?$");
         if (m.Success)
         {
-            if (state.Effects.Count + state.Overrides.Count != 0) throw new InvalidOperationException("この状態の共通トリガーは既に設定されています。");
-            state.Trigger = Trigger(TriggerTiming.IncomingDamage);
-            AddOverride(state.Overrides, EffectType.Passive, NoTriggers(), Change(EffectContentType.MultiplyDamageTaken, ActorKey(m.Groups[1].Value), m.Groups[2].Value)); return true;
+            if (buff.Effects.Count + buff.Overrides.Count != 0) throw new InvalidOperationException("この状態の共通トリガーは既に設定されています。");
+            buff.Trigger = Trigger(TriggerTiming.IncomingDamage);
+            AddOverride(buff.Overrides, EffectType.Passive, NoTriggers(), Change(EffectContentType.MultiplyDamageTaken, ActorKey(m.Groups[1].Value), m.Groups[2].Value)); return true;
         }
         m = M(text, @"^(自身|対象|付与者)のカウンター効果による達成値(?:が|は)([+-].+?)される。?$");
         if (m.Success)
         {
-            if (state.Effects.Count + state.Overrides.Count != 0) throw new InvalidOperationException("この状態の共通トリガーは既に設定されています。");
-            state.Trigger = Trigger(TriggerTiming.ActionResult, Condition(ConditionType.ActionSource, ActorKey(m.Groups[1].Value)), Condition(ConditionType.EffectKind, "Counter"));
-            AddOverride(state.Overrides, EffectType.Passive, NoTriggers(), Change(EffectContentType.AddActionResult, Signed(m.Groups[2].Value))); return true;
+            if (buff.Effects.Count + buff.Overrides.Count != 0) throw new InvalidOperationException("この状態の共通トリガーは既に設定されています。");
+            buff.Trigger = Trigger(TriggerTiming.ActionResult, Condition(ConditionType.ActionSource, ActorKey(m.Groups[1].Value)), Condition(ConditionType.EffectKind, "Counter"));
+            AddOverride(buff.Overrides, EffectType.Passive, NoTriggers(), Change(EffectContentType.AddActionResult, Signed(m.Groups[2].Value))); return true;
         }
         m = M(text, @"^(自身|対象|付与者)の〈([^〉]+)〉による威力(?:が|は)×(.+?)倍される。?$");
         if (m.Success)
         {
-            if (state.Effects.Count + state.Overrides.Count != 0) throw new InvalidOperationException("この状態の共通トリガーは既に設定されています。");
-            state.Trigger = Trigger(TriggerTiming.AttackPower, Condition(ConditionType.ActionSource, ActorKey(m.Groups[1].Value)), Condition(ConditionType.ActionCategory, m.Groups[2].Value));
-            AddOverride(state.Overrides, EffectType.Passive, NoTriggers(), Change(EffectContentType.MultiplyPower, m.Groups[3].Value)); return true;
+            if (buff.Effects.Count + buff.Overrides.Count != 0) throw new InvalidOperationException("この状態の共通トリガーは既に設定されています。");
+            buff.Trigger = Trigger(TriggerTiming.AttackPower, Condition(ConditionType.ActionSource, ActorKey(m.Groups[1].Value)), Condition(ConditionType.ActionCategory, m.Groups[2].Value));
+            AddOverride(buff.Overrides, EffectType.Passive, NoTriggers(), Change(EffectContentType.MultiplyPower, m.Groups[3].Value)); return true;
         }
         m = M(text, @"^(自身|対象|付与者)からの〈([^〉]+)〉の回避達成値(?:が|は)([+-].+?)される。?$");
         if (m.Success)
         {
-            if (state.Effects.Count + state.Overrides.Count != 0) throw new InvalidOperationException("この状態の共通トリガーは既に設定されています。");
-            state.Trigger = Trigger(TriggerTiming.EvasionResult, Condition(ConditionType.ActionSource, ActorKey(m.Groups[1].Value)), Condition(ConditionType.ActionCategory, m.Groups[2].Value));
-            AddOverride(state.Overrides, EffectType.Passive, NoTriggers(), Change(EffectContentType.AddEvasionResult, Signed(m.Groups[3].Value))); return true;
+            if (buff.Effects.Count + buff.Overrides.Count != 0) throw new InvalidOperationException("この状態の共通トリガーは既に設定されています。");
+            buff.Trigger = Trigger(TriggerTiming.EvasionResult, Condition(ConditionType.ActionSource, ActorKey(m.Groups[1].Value)), Condition(ConditionType.ActionCategory, m.Groups[2].Value));
+            AddOverride(buff.Overrides, EffectType.Passive, NoTriggers(), Change(EffectContentType.AddEvasionResult, Signed(m.Groups[3].Value))); return true;
         }
         m = M(text, @"^この効果は自身からは《([^》]+)》状態として扱う事が出来るが、対象からは《([^》]+)》状態として扱う事が出来ない。?$");
         if (m.Success)
         {
-            AddStateEffect(state, NoTriggers(), Content(EffectContentType.StateAlias, "Self", m.Groups[1].Value, "Allow"));
-            AddStateEffect(state, NoTriggers(), Content(EffectContentType.StateAlias, "Target", m.Groups[2].Value, "Deny")); return true;
+            AddBuffEffect(buff, NoTriggers(), Content(EffectContentType.BuffAlias, "Self", m.Groups[1].Value, "Allow"));
+            AddBuffEffect(buff, NoTriggers(), Content(EffectContentType.BuffAlias, "Target", m.Groups[2].Value, "Deny")); return true;
         }
         m = M(text, @"^(自身|対象|付与者)はこの状態を《([^》]+)》状態として扱(える|えない)。?$");
-        if (m.Success) { AddStateEffect(state, NoTriggers(), Content(EffectContentType.StateAlias, ActorKey(m.Groups[1].Value), m.Groups[2].Value, m.Groups[3].Value == "える" ? "Allow" : "Deny")); return true; }
+        if (m.Success) { AddBuffEffect(buff, NoTriggers(), Content(EffectContentType.BuffAlias, ActorKey(m.Groups[1].Value), m.Groups[2].Value, m.Groups[3].Value == "える" ? "Allow" : "Deny")); return true; }
         m = M(text, @"^(自身|対象|付与者)との(?:《([^》]+)》|([^《》]+?))状態が解除された時、この状態も解除される。?$");
         if (m.Success)
         {
-            AddStateEffect(state, On(Trigger(TriggerTiming.StateRemoved, Condition(ConditionType.RelatedStateRemoved, ActorKey(m.Groups[1].Value), m.Groups[2].Success ? m.Groups[2].Value : m.Groups[3].Value))), Content(EffectContentType.RemoveState, "Self", state.Name)); return true;
+            AddBuffEffect(buff, On(Trigger(TriggerTiming.BuffRemoved, Condition(ConditionType.RelatedBuffRemoved, ActorKey(m.Groups[1].Value), m.Groups[2].Success ? m.Groups[2].Value : m.Groups[3].Value))), Content(EffectContentType.RemoveBuff, "Self", buff.Name)); return true;
         }
         m = M(text, @"^〈([^〉]+)〉及び〈([^〉]+)〉を除(?:く|き)、自身または自身を対象にする、?同じ接近グループを条件とする効果の発動(?:を無効される|は無効になる)。?$");
         if (m.Success)
         {
-            AddStateEffect(state, On(Trigger(TriggerTiming.BeforeEffectActivation, Condition(ConditionType.EffectInvolvesSelf), Condition(ConditionType.RequiresSameMeleeGroup), Condition(ConditionType.ExcludedWeaponCategories, m.Groups[1].Value, m.Groups[2].Value))), Content(EffectContentType.InvalidateTriggeredEffect)); return true;
+            AddBuffEffect(buff, On(Trigger(TriggerTiming.BeforeEffectActivation, Condition(ConditionType.EffectInvolvesSelf), Condition(ConditionType.RequiresSameMeleeGroup), Condition(ConditionType.ExcludedWeaponCategories, m.Groups[1].Value, m.Groups[2].Value))), Content(EffectContentType.InvalidateTriggeredEffect)); return true;
         }
         m = M(text, @"^(?:この効果は)?自身の《([^》]+)》状態が解除される、または付与されなおした時、(?:この状態も)?解除される。?$");
         if (m.Success)
         {
-            AddStateEffect(state, new List<TriggerDefinition> { Trigger(TriggerTiming.StateRemoved, Condition(ConditionType.OwnState, m.Groups[1].Value)), Trigger(TriggerTiming.StateReapplied, Condition(ConditionType.OwnState, m.Groups[1].Value)) }, Content(EffectContentType.RemoveState, "Self", state.Name)); return true;
+            AddBuffEffect(buff, new List<TriggerDefinition> { Trigger(TriggerTiming.BuffRemoved, Condition(ConditionType.OwnBuff, m.Groups[1].Value)), Trigger(TriggerTiming.BuffReapplied, Condition(ConditionType.OwnBuff, m.Groups[1].Value)) }, Content(EffectContentType.RemoveBuff, "Self", buff.Name)); return true;
         }
-        if (CommonEffectTextCodec.TryReadContinuation(state.Effects.LastOrDefault()?.Contents, text)) return true;
+        if (CommonEffectTextCodec.TryReadContinuation(buff.Effects.LastOrDefault()?.Contents, text)) return true;
         if (!allowSkillSentences && TryReadCommonSkillEffect(source, out _)) return false;
         if (!CommonEffectTextCodec.TryRead(source, out var contents)) return false;
         if (contents.All(content => content.Type == EffectContentType.ModifyStat))
-            AddOverride(state.Overrides, EffectType.Passive, NoTriggers(), contents.ToArray());
+            AddOverride(buff.Overrides, EffectType.Passive, NoTriggers(), contents.ToArray());
         else
-            AddStateEffect(state, NoTriggers(), contents.ToArray());
+            AddBuffEffect(buff, NoTriggers(), contents.ToArray());
         return true;
     }
-    internal static bool ReadStateText(StateDefinition state, string text, SkillBody skill = null, EffectType[] sections = null, bool allowSkillSentences = true)
+    internal static bool ReadBuffText(BuffDefinition buff, string text, SkillBody skill = null, EffectType[] sections = null, bool allowSkillSentences = true)
     {
         var sentences = text.TrimEnd('。').Contains("。") ? Split(text, "。") : null;
-        if (sentences == null || sentences.Count < 2) return ReadStateLine(state, text, allowSkillSentences: allowSkillSentences);
-        if (ReadStateLine(state, text, compound: true)) return true;
+        if (sentences == null || sentences.Count < 2) return ReadBuffLine(buff, text, allowSkillSentences: allowSkillSentences);
+        if (ReadBuffLine(buff, text, compound: true)) return true;
         bool roleplay = sections?.Contains(EffectType.Roleplay) == true;
         for (int i = 0; i < sentences.Count; i++)
         {
@@ -191,15 +191,15 @@ public static partial class SkillTextConverter
             if (i + 1 < sentences.Count)
             {
                 string pair = sentence + sentences[i + 1];
-                if (ReadStateLine(state, pair, compound: true) ||
+                if (ReadBuffLine(buff, pair, compound: true) ||
                     (sections?.Length == 1 && ReadSemanticRule(skill, null, sections[0], NormalizeEffectSentence(pair))))
                 {
                     i++;
                     continue;
                 }
             }
-            // A sentence after an inline state can resume the enclosing skill.
-            if (ReadStateLine(state, sentence, allowSkillSentences: false)) continue;
+            // A sentence after an inline buff can resume the enclosing skill.
+            if (ReadBuffLine(buff, sentence, allowSkillSentences: false)) continue;
             if (roleplay)
             {
                 ReadSkillLine(skill, EffectType.Roleplay, string.Concat(sentences.Skip(i)));
@@ -211,21 +211,21 @@ public static partial class SkillTextConverter
         }
         return true;
     }
-    private static List<TriggerDefinition> StateTriggers(StateDefinition state, List<TriggerDefinition> triggers)
+    private static List<TriggerDefinition> BuffTriggers(BuffDefinition buff, List<TriggerDefinition> triggers)
     {
-        if (state.Trigger == null || !ValidConditions(state.Trigger.Conditions) || triggers == null) throw new InvalidOperationException("状態のトリガーが不正です。");
+        if (buff.Trigger == null || !ValidConditions(buff.Trigger.Conditions) || triggers == null) throw new InvalidOperationException("状態のトリガーが不正です。");
         if (triggers.Count > 0)
         {
-            if (state.Trigger.Timing != TriggerTiming.Always || !Empty(state.Trigger.Conditions)) throw new InvalidOperationException("今回の状態文型は共通トリガーと個別トリガーの同時指定に対応しません。");
+            if (buff.Trigger.Timing != TriggerTiming.Always || !Empty(buff.Trigger.Conditions)) throw new InvalidOperationException("今回の状態文型は共通トリガーと個別トリガーの同時指定に対応しません。");
             return triggers;
         }
-        return On(state.Trigger);
+        return On(buff.Trigger);
     }
-    internal static List<string> StateTexts(StateDefinition state, HashSet<string> referencedStates = null)
+    internal static List<string> BuffTexts(BuffDefinition buff, HashSet<string> referencedBuffs = null)
     {
-        if (state.Effects == null || state.Overrides == null) throw new InvalidOperationException("状態のEffectsまたはOverridesがnullです。");
+        if (buff.Effects == null || buff.Overrides == null) throw new InvalidOperationException("状態のEffectsまたはOverridesがnullです。");
         var texts = new List<string>();
-        foreach (EffectDefinition effect in state.Effects)
+        foreach (EffectDefinition effect in buff.Effects)
         {
             if (effect?.Type == EffectType.Roleplay && effect.Triggers?.Count == 0 && effect.Contents?.Count == 1 &&
                 effect.Contents[0]?.Type == EffectContentType.RoleplayDescription)
@@ -234,32 +234,32 @@ public static partial class SkillTextConverter
                 continue;
             }
             if (effect == null || effect.Type != EffectType.Passive || effect.Contents == null || effect.Contents.Count == 0) throw new InvalidOperationException("状態の通常効果は、内容のあるPassiveにしてください。");
-            var triggers = StateTriggers(state, effect.Triggers);
+            var triggers = BuffTriggers(buff, effect.Triggers);
             bool unconditional = Matches(triggers, Trigger(TriggerTiming.Always));
-            string group = WriteCommonGroup(effect.Contents, unconditional, referencedStates);
+            string group = WriteCommonGroup(effect.Contents, unconditional, referencedBuffs);
             if (group != null && !unconditional)
                 throw new InvalidOperationException("追加の発動条件を持つ状態効果を一つの文にはまとめられません。");
             if (group != null) texts.Add(group);
-            else foreach (EffectContent content in effect.Contents) texts.Add(StateContentText(state, triggers, content));
+            else foreach (EffectContent content in effect.Contents) texts.Add(BuffContentText(buff, triggers, content));
         }
-        foreach (EffectDefinition effect in state.Overrides)
+        foreach (EffectDefinition effect in buff.Overrides)
         {
             if (effect == null || effect.Type != EffectType.Passive || effect.Contents == null || effect.Contents.Count == 0) throw new InvalidOperationException("状態の上書き効果は、内容のあるPassiveにしてください。");
-            foreach (EffectContent content in effect.Contents) texts.Add(StateOverrideText(StateTriggers(state, effect.Triggers), content));
+            foreach (EffectContent content in effect.Contents) texts.Add(BuffOverrideText(BuffTriggers(buff, effect.Triggers), content));
         }
         return texts;
     }
-    private static string StateOverrideText(List<TriggerDefinition> triggers, EffectContent content)
+    private static string BuffOverrideText(List<TriggerDefinition> triggers, EffectContent content)
     {
-        string damageRecovery = DamageRecoveryStateModifierText(triggers, content);
+        string damageRecovery = DamageRecoveryBuffModifierText(triggers, content);
         if (damageRecovery != null) return damageRecovery;
-        string timedCategory = TimedAndCategoryStateModifierText(triggers, content);
+        string timedCategory = TimedAndCategoryBuffModifierText(triggers, content);
         if (timedCategory != null) return timedCategory;
-        string evasion = EvasionStateModifierText(triggers, content);
+        string evasion = EvasionBuffModifierText(triggers, content);
         if (evasion != null) return evasion;
-        string defense = DefenseStateModifierText(triggers, content);
+        string defense = DefenseBuffModifierText(triggers, content);
         if (defense != null) return defense;
-        string attribute = AttributeStateModifierText(triggers, content);
+        string attribute = AttributeBuffModifierText(triggers, content);
         if (attribute != null) return attribute;
         string basic = BasicModifierText(new EffectDefinition { Type = EffectType.Passive, Triggers = triggers }, content);
         if (basic != null) return basic;
@@ -280,7 +280,7 @@ public static partial class SkillTextConverter
         if (content.Type == EffectContentType.StatRollFactorForAction && Matches(triggers, Trigger(TriggerTiming.Always)))
         {
             var operands = VariableArgs(content.Parameters, 2, "StatRollFactorForAction");
-            return CommonEffectTextCodec.AbilityCheckMultiplierText(operands.Take(operands.Length - 1), operands.Last(), state: true);
+            return CommonEffectTextCodec.AbilityCheckMultiplierText(operands.Take(operands.Length - 1), operands.Last(), buff: true);
         }
         if (c.Or.Count == 0 && c.And.Count == 2 && c.And.Count(x => x.Type == ConditionType.ActionSource) == 1 && c.And.Count(x => x.Type == ConditionType.ActionCategory) == 1)
         {
@@ -292,15 +292,15 @@ public static partial class SkillTextConverter
         }
         throw new InvalidOperationException("未対応の状態の上書きトリガーと内容です。");
     }
-    private static string StateContentText(StateDefinition state, List<TriggerDefinition> triggers, EffectContent content)
+    private static string BuffContentText(BuffDefinition buff, List<TriggerDefinition> triggers, EffectContent content)
     {
-        string timedCategory = TimedAndCategoryStateContentText(state, triggers, content);
+        string timedCategory = TimedAndCategoryBuffContentText(buff, triggers, content);
         if (timedCategory != null) return timedCategory;
-        string skillControl = SkillControlStateContentText(triggers, content);
+        string skillControl = SkillControlBuffContentText(triggers, content);
         if (skillControl != null) return skillControl;
-        string stack = StackStateContentText(state, triggers, content);
+        string stack = StackBuffContentText(buff, triggers, content);
         if (stack != null) return stack;
-        string basic = BasicStateContentText(state, triggers, content);
+        string basic = BasicBuffContentText(buff, triggers, content);
         if (basic != null) return basic;
         if (triggers == null || content == null || triggers.Any(x => !ValidTrigger(x))) throw new InvalidOperationException("状態のトリガーまたは内容が不正です。");
         if (content.Type == EffectContentType.SkillAttack &&
@@ -310,15 +310,15 @@ public static partial class SkillTextConverter
             Require(p[0] == "Target");
             return "自身のターン開始時に対象を" + p[1] + "の威力で攻撃する。";
         }
-        if (content.Type == EffectContentType.StateAlias && Matches(triggers, Trigger(TriggerTiming.Always)))
+        if (content.Type == EffectContentType.BuffAlias && Matches(triggers, Trigger(TriggerTiming.Always)))
         {
-            string[] p = Args(content.Parameters, 3, "StateAlias");
+            string[] p = Args(content.Parameters, 3, "BuffAlias");
             if (p[2] != "Allow" && p[2] != "Deny") throw new InvalidOperationException("状態の扱いはAllow / Denyです。");
             return Actor(p[0]) + "はこの状態を《" + p[1] + "》状態として扱" + (p[2] == "Allow" ? "える。" : "えない。");
         }
-        if (content.Type == EffectContentType.ApplyState && triggers.Count == 1 && triggers[0].Timing == TriggerTiming.TurnStart)
+        if (content.Type == EffectContentType.ApplyBuff && triggers.Count == 1 && triggers[0].Timing == TriggerTiming.TurnStart)
         {
-            string[] p = Args(content.Parameters, 2, "ApplyState");
+            string[] p = Args(content.Parameters, 2, "ApplyBuff");
             string[] owner = triggers[0].Conditions.And.Count == 1 && triggers[0].Conditions.And[0].Type == ConditionType.TurnOwner ? Args(triggers[0].Conditions.And[0].Parameters, 1, "TurnOwner") : new string[0];
             if (p[0] == "Self" && owner.Length == 1 && owner[0] == "Any" && triggers[0].Conditions.Or.Count == 0)
                 return "自身は毎ターン開始時《" + p[1] + "》状態になる。";
@@ -341,19 +341,19 @@ public static partial class SkillTextConverter
                     return CategoryAlternatives(cats, "及び") + "を除き、自身または自身を対象にする、同じ接近グループを条件とする効果の発動は無効になる。";
             }
         }
-        if (content.Type == EffectContentType.RemoveState && !Matches(triggers, Trigger(TriggerTiming.Always)))
+        if (content.Type == EffectContentType.RemoveBuff && !Matches(triggers, Trigger(TriggerTiming.Always)))
         {
-            string[] p = Args(content.Parameters, 2, "RemoveState");
-            if (p[0] != "Self" || p[1] != state.Name) throw new InvalidOperationException("解除はSelfと自分の状態名を指定してください。");
-            if (triggers.Count == 1 && triggers[0].Conditions.And.Count == 1 && triggers[0].Conditions.And[0].Type == ConditionType.RelatedStateRemoved)
+            string[] p = Args(content.Parameters, 2, "RemoveBuff");
+            if (p[0] != "Self" || p[1] != buff.Name) throw new InvalidOperationException("解除はSelfと自分の状態名を指定してください。");
+            if (triggers.Count == 1 && triggers[0].Conditions.And.Count == 1 && triggers[0].Conditions.And[0].Type == ConditionType.RelatedBuffRemoved)
             {
-                string[] c = Args(triggers[0].Conditions.And[0].Parameters, 2, "RelatedStateRemoved");
-                if (HasTrigger(triggers[0], TriggerTiming.StateRemoved, Condition(ConditionType.RelatedStateRemoved, c))) return Actor(c[0]) + "との《" + c[1] + "》状態が解除された時、この状態も解除される。";
+                string[] c = Args(triggers[0].Conditions.And[0].Parameters, 2, "RelatedBuffRemoved");
+                if (HasTrigger(triggers[0], TriggerTiming.BuffRemoved, Condition(ConditionType.RelatedBuffRemoved, c))) return Actor(c[0]) + "との《" + c[1] + "》状態が解除された時、この状態も解除される。";
             }
-            if (triggers.Count == 2 && triggers[0].Conditions.And.Count == 1 && triggers[0].Conditions.And[0].Type == ConditionType.OwnState)
+            if (triggers.Count == 2 && triggers[0].Conditions.And.Count == 1 && triggers[0].Conditions.And[0].Type == ConditionType.OwnBuff)
             {
-                string[] c = Args(triggers[0].Conditions.And[0].Parameters, 1, "OwnState");
-                if (Matches(triggers, Trigger(TriggerTiming.StateRemoved, Condition(ConditionType.OwnState, c)), Trigger(TriggerTiming.StateReapplied, Condition(ConditionType.OwnState, c))))
+                string[] c = Args(triggers[0].Conditions.And[0].Parameters, 1, "OwnBuff");
+                if (Matches(triggers, Trigger(TriggerTiming.BuffRemoved, Condition(ConditionType.OwnBuff, c)), Trigger(TriggerTiming.BuffReapplied, Condition(ConditionType.OwnBuff, c))))
                     return "自身の《" + c[0] + "》状態が解除される、または付与されなおした時、この状態も解除される。";
             }
             if (triggers.Count == 1 && HasTrigger(triggers[0], TriggerTiming.CharacterIncapacitated, Condition(ConditionType.ActionSource, "Applier")))

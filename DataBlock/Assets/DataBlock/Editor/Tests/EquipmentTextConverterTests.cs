@@ -45,7 +45,7 @@ internal sealed class EquipmentTextConverterTests
     }
 
     [Test]
-    public void RollTableKeepsStateReferenceAndRejectsOverlappingRows()
+    public void RollTableKeepsBuffReferenceAndRejectsOverlappingRows()
     {
         const string text = "《入浴剤》\n〈装備アイテム〉\n【レアリティ】Common\n【サイズ】小\n" +
             "【装備効果】自身が〈休憩所〉でMPを全回復した時、1d4のダイスロールを行い以下の効果を適用しても良い。\n" +
@@ -53,10 +53,10 @@ internal sealed class EquipmentTextConverterTests
         var data = EquipmentTextConverter.Parse(text);
         var table = data.Equipment.EffectGroups.Single().Effects;
         CollectionAssert.AreEqual(new[] { "FullRecoveryInArea", "休憩所", "MP", "4" }, table[0].Parameters);
-        CollectionAssert.AreEqual(new[] { "PermanentState", "4", "4", "安息" }, table[2].Parameters);
+        CollectionAssert.AreEqual(new[] { "PermanentBuff", "4", "4", "安息" }, table[2].Parameters);
         var export = new DataBlockJsonExport();
         var main = export.Main(data)["Equipment"].AsObject();
-        Assert.That(main.ContainsKey("States"), Is.False);
+        Assert.That(main.ContainsKey("Buffs"), Is.False);
         Assert.That((string)main["EffectGroups"][0]["Effects"][2]["Parameters"][3], Is.EqualTo("安息"));
         Assert.That((string)export.Buff.ToArray()[0]["Name"], Is.EqualTo("安息"));
         string built = EquipmentTextConverter.Build(data);
@@ -220,7 +220,7 @@ internal sealed class EquipmentTextConverterTests
     }
 
     [Test]
-    public void EquipmentItems_MapEffectsStatesAndGrantedSkillToSemanticNodes()
+    public void EquipmentItems_MapEffectsBuffsAndGrantedSkillToSemanticNodes()
     {
         Dictionary<string, EquipmentTextData> items = Items();
 
@@ -256,9 +256,9 @@ internal sealed class EquipmentTextConverterTests
         Assert.That(StatParameters(eternalNight), Does.Contain(new[] { "Self", "MP最大値", "Add", "+20" }));
         EffectContent magicPower = Effects(eternalNight).Single(x => x.Type == EffectContentType.MultiplyActionPower);
         Assert.That(magicPower.Parameters, Is.EqualTo(new[] { "Self", "魔法", "1.2" }));
-        EffectContent stack = Effects(eternalNight).Single(x => x.Type == EffectContentType.GainStateStacksOnAction);
+        EffectContent stack = Effects(eternalNight).Single(x => x.Type == EffectContentType.GainBuffStacksOnAction);
         Assert.That(stack.Parameters, Is.EqualTo(new[] { "Self", "魔法", "無限の霜星", "1" }));
-        StateDefinition frost = eternalNight.States.Single();
+        BuffDefinition frost = eternalNight.Buffs.Single();
         Assert.That(frost.Name, Is.EqualTo("無限の霜星"));
         Assert.That(frost.Categories, Is.EqualTo(new[] { "スタック" }));
         Assert.That(frost.Overrides.Single().Contents.Single().Type, Is.EqualTo(EffectContentType.ModifyStat));
@@ -316,7 +316,7 @@ internal sealed class EquipmentTextConverterTests
     [TestCase("このアイテムを消費リソースとして消費する場合、2回アクティブ効果を適用する事が出来る。",
         "アクティブ効果の適用後に消費した分が所持品に戻る。", "ItemConsumedAsCost", "RefundConsumedItems")]
     [TestCase("このアイテムによって自身と同じ接近グループの対象に〈攻撃〉を発動する時、与ダメージは×1.33倍される。",
-        "対象は3ターンの間《試験》状態となる。", "ItemMeleeAction", "TargetEntersTimedState")]
+        "対象は3ターンの間《試験》状態となる。", "ItemMeleeAction", "TargetEntersTimedBuff")]
     [TestCase("この武器によって、1ターンの間に同一対象に3回以上のダメージを与えた時、以降追加で150の水属性攻撃を与えても良い。",
         "この効果による被ダメージは軽減する事は出来ない。", "WeaponMultiHit", "CannotReduceDamage")]
     public void ContinuationSharesTheTriggerAndNamedGroup(string action, string continuation,
@@ -455,9 +455,9 @@ internal sealed class EquipmentTextConverterTests
             Assert.That(JsonUtility.ToJson(EquipmentTextConverter.Parse(EquipmentTextConverter.Build(item))), Is.EqualTo(JsonUtility.ToJson(item)));
         }
         var skill = SkillTextConverter.Parse(SharedSkillHeader + "【アクティブ効果】自身は《贈物》状態になる。\n贈物効果〈顕現〉：\n" + paragraph);
-        var stateEffect = StateEffects(skill.States.Single()).Single();
-        Assert.That(stateEffect.Type, Is.EqualTo(type));
-        Assert.That(stateEffect.Parameters.Last(), Is.EqualTo(value));
+        var buffEffect = BuffEffects(skill.Buffs.Single()).Single();
+        Assert.That(buffEffect.Type, Is.EqualTo(type));
+        Assert.That(buffEffect.Parameters.Last(), Is.EqualTo(value));
         Assert.That(JsonUtility.ToJson(SkillTextConverter.Parse(SkillTextConverter.Build(skill))), Is.EqualTo(JsonUtility.ToJson(skill)));
     }
 
@@ -479,10 +479,10 @@ internal sealed class EquipmentTextConverterTests
         Assert.That(JsonUtility.ToJson(SkillTextConverter.Parse(SkillTextConverter.Build(skill))), Is.EqualTo(JsonUtility.ToJson(skill)));
 
         var item = EquipmentTextConverter.Parse(SharedItemHeader + sentence);
-        var state = SkillTextConverter.Parse(SharedSkillHeader + "【アクティブ効果】自身は《試練》状態になる。\n試練効果〈顕現〉：" + sentence);
+        var buff = SkillTextConverter.Parse(SharedSkillHeader + "【アクティブ効果】自身は《試練》状態になる。\n試練効果〈顕現〉：" + sentence);
         Assert.That(JsonUtility.ToJson(item.Equipment.EffectGroups.Single().Effects.Single()), Is.EqualTo(JsonUtility.ToJson(atom)));
-        Assert.That(JsonUtility.ToJson(StateEffects(state.States.Single()).Single()), Is.EqualTo(JsonUtility.ToJson(atom)));
-        Assert.That(JsonUtility.ToJson(SkillTextConverter.Parse(SkillTextConverter.Build(state))), Is.EqualTo(JsonUtility.ToJson(state)));
+        Assert.That(JsonUtility.ToJson(BuffEffects(buff.Buffs.Single()).Single()), Is.EqualTo(JsonUtility.ToJson(atom)));
+        Assert.That(JsonUtility.ToJson(SkillTextConverter.Parse(SkillTextConverter.Build(buff))), Is.EqualTo(JsonUtility.ToJson(buff)));
     }
 
     [Test]
@@ -491,21 +491,21 @@ internal sealed class EquipmentTextConverterTests
         var item = EquipmentTextConverter.Parse(SharedItemHeader + "この武器の選択を条件にスキルを発動した後、[生命B]による行為判定を行う際、達成値が×1.1倍される。");
         var atom = item.Equipment.EffectGroups.Single().Effects.Single();
         Assert.That(atom.Type, Is.EqualTo(EffectContentType.ConditionalRule));
-        Assert.That(atom.Parameters, Is.EqualTo(new[] { "AfterUsingWeapon", "StateRollMultiplier", "生命B", "1.1" }));
+        Assert.That(atom.Parameters, Is.EqualTo(new[] { "AfterUsingWeapon", "BuffRollMultiplier", "生命B", "1.1" }));
         Assert.That(JsonUtility.ToJson(EquipmentTextConverter.Parse(EquipmentTextConverter.Build(item))), Is.EqualTo(JsonUtility.ToJson(item)));
     }
 
     [Test]
-    public void ItemAndSkillStatesUseTheSameEffect()
+    public void ItemAndSkillBuffsUseTheSameEffect()
     {
         string skill = SharedSkillHeader + "【アクティブ効果】自身は2ターンの間《音色》状態となる。\n音色効果〈マインド〉：" + AreaRecoveryRule;
         string item = Block("白いスカーフ").Replace("自身の敏捷Bが+0.05される。",
             "このアイテムによるスキルの選択対象を1ターンの間《音色》にしても良い。\n音色〈マインド〉：" + AreaRecoveryRule);
         var skillData = SkillTextConverter.Parse(skill);
         var itemData = EquipmentTextConverter.Parse(item);
-        var state = skillData.States.Single();
-        var effect = StateEffects(state).Single();
-        Assert.That(JsonUtility.ToJson(StateEffects(itemData.Equipment.States.Single()).Single()), Is.EqualTo(JsonUtility.ToJson(effect)));
+        var buff = skillData.Buffs.Single();
+        var effect = BuffEffects(buff).Single();
+        Assert.That(JsonUtility.ToJson(BuffEffects(itemData.Equipment.Buffs.Single()).Single()), Is.EqualTo(JsonUtility.ToJson(effect)));
 
         var export = new DataBlockJsonExport();
         export.Main(skillData);
@@ -518,15 +518,15 @@ internal sealed class EquipmentTextConverterTests
 
     [TestCase("")]
     [TestCase("・")]
-    public void ActionAfterAnInlineStateDefinitionKeepsItsSkillScope(string bullet)
+    public void ActionAfterAnInlineBuffDefinitionKeepsItsSkillScope(string bullet)
     {
         string source = SharedSkillHeader + "【アクティブ効果】自身は2ターンの間《音色》状態となる。\n" +
             "音色効果〈マインド〉：自身はアクティブスキルによる効果の選択対象にならなくなる。\n" +
             bullet + "次のターンの開始時、自身は《死色二重》〈エンチャント〉状態となりACTを6得る。";
         var data = SkillTextConverter.Parse(source);
         Assert.That(data.Skill.Effects.SelectMany(x => x.Contents).Select(x => x.Type),
-            Does.Contain(EffectContentType.NextTurnCategorizedStateAndRecovery));
-        Assert.That(StateEffects(data.States.Single()).Single().Type, Is.EqualTo(EffectContentType.CannotBeSelectedByActive));
+            Does.Contain(EffectContentType.NextTurnCategorizedBuffAndRecovery));
+        Assert.That(BuffEffects(data.Buffs.Single()).Single().Type, Is.EqualTo(EffectContentType.CannotBeSelectedByActive));
         Assert.That(JsonUtility.ToJson(SkillTextConverter.Parse(SkillTextConverter.Build(data))), Is.EqualTo(JsonUtility.ToJson(data)));
     }
 
@@ -554,13 +554,13 @@ internal sealed class EquipmentTextConverterTests
     }
 
     [Test]
-    public void RollTableInsideAnItemStateCanReferenceAnotherState()
+    public void RollTableInsideAnItemBuffCanReferenceAnotherBuff()
     {
         const string body = "自身は2ターンの間《音色》状態となる。\n" +
             "音色効果〈マインド〉：自身が〈虹の庭〉でSPを全回復した時、1d6のダイスロールを行い以下の効果を適用しても良い。\n" +
             "- 1～6：自身は永続的に《余韻》状態になる。\n余韻効果〈マインド〉：防御点+7";
         var data = EquipmentTextConverter.Parse(SharedItemHeader + body);
-        Assert.That(data.Equipment.States.Select(s => s.Name), Is.EqualTo(new[] { "音色", "余韻" }));
+        Assert.That(data.Equipment.Buffs.Select(s => s.Name), Is.EqualTo(new[] { "音色", "余韻" }));
         Assert.That(JsonUtility.ToJson(EquipmentTextConverter.Parse(EquipmentTextConverter.Build(data))), Is.EqualTo(JsonUtility.ToJson(data)));
     }
 
@@ -579,9 +579,9 @@ internal sealed class EquipmentTextConverterTests
         Assert.Throws<InvalidOperationException>(() => EquipmentTextConverter.Build(itemData));
     }
 
-    private static IEnumerable<EffectContent> StateEffects(StateDefinition state)
+    private static IEnumerable<EffectContent> BuffEffects(BuffDefinition buff)
     {
-        return state.Effects.SelectMany(x => x.Contents).Concat(state.Overrides.SelectMany(x => x.Contents));
+        return buff.Effects.SelectMany(x => x.Contents).Concat(buff.Overrides.SelectMany(x => x.Contents));
     }
 
     private static EffectContent SingleSkillEffect(SkillBody skill)
@@ -603,14 +603,14 @@ internal sealed class EquipmentTextConverterTests
     }
 
     [Test]
-    public void EquipmentState_ExportsItsModifiersAndValidatesTheReference()
+    public void EquipmentBuff_ExportsItsModifiersAndValidatesTheReference()
     {
         string item = Block("白いスカーフ").Replace("自身の敏捷Bが+0.05される。",
             "このアイテムによるスキルの選択対象を1ターンの間《音色》にしても良い。\n" +
             "音色〈マインド〉：\n・自身の[魔力B]による達成値は×0.83倍される。\n・自身の与SANダメージは×0.75倍される。");
         var data = EquipmentTextConverter.Parse(item);
         Assert.That(data.Equipment.EffectGroups.Count, Is.EqualTo(1));
-        Assert.That(StateEffects(data.Equipment.States.Single()).Count(), Is.EqualTo(2));
+        Assert.That(BuffEffects(data.Equipment.Buffs.Single()).Count(), Is.EqualTo(2));
         var preview = new DataBlockJsonPreview(data);
         Assert.That(preview.Main, Does.Not.Contain("0.75"));
         Assert.That(preview.Buff, Does.Contain("0.75"));
@@ -701,9 +701,9 @@ internal sealed class EquipmentTextConverterTests
         });
         Assert.Throws<InvalidOperationException>(() => EquipmentTextConverter.Build(duplicateGroup));
 
-        EquipmentTextData unknownState = EquipmentTextConverter.Parse(Block("永夜の魔導服"));
-        Effects(unknownState.Equipment).Single(x => x.Type == EffectContentType.GainStateStacksOnAction).Parameters[2] = "未定義状態";
-        Assert.Throws<InvalidOperationException>(() => EquipmentTextConverter.Build(unknownState));
+        EquipmentTextData unknownBuff = EquipmentTextConverter.Parse(Block("永夜の魔導服"));
+        Effects(unknownBuff.Equipment).Single(x => x.Type == EffectContentType.GainBuffStacksOnAction).Parameters[2] = "未定義状態";
+        Assert.Throws<InvalidOperationException>(() => EquipmentTextConverter.Build(unknownBuff));
 
         EquipmentTextData duplicateSkill = EquipmentTextConverter.Parse(Block("ウォッチャーのモノクル"));
         duplicateSkill.Equipment.Skills.Add(duplicateSkill.Equipment.Skills[0]);
@@ -714,7 +714,7 @@ internal sealed class EquipmentTextConverterTests
         StringAssert.Contains("【装備条件】6レベル以上", EquipmentTextConverter.Build(canonicalLevel));
 
         EquipmentTextData canonicalStack = EquipmentTextConverter.Parse(Block("永夜の魔導服"));
-        Effects(canonicalStack.Equipment).Single(x => x.Type == EffectContentType.GainStateStacksOnAction)
+        Effects(canonicalStack.Equipment).Single(x => x.Type == EffectContentType.GainBuffStacksOnAction)
             .Parameters[3] = "01";
         StringAssert.Contains("状態を1スタック得る。", EquipmentTextConverter.Build(canonicalStack));
 

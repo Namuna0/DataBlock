@@ -51,7 +51,7 @@ public static partial class SkillTextConverter
         rules.Add(EffectContentType.ResourceFactorWithoutClasses, "自身はクラス〈{0}〉を装備していない場合{1}最大値が×{2}倍される。", RuleNamePattern, RuleResourcePattern, RuleFactorPattern);
         rules.Add(EffectContentType.StartingLevel, "あなたは{0}レベルから冒険が始まる。", @"[0-9]+");
         rules.Add(EffectContentType.LevelExperienceAndGrowth, "レベル{0}へ上がるためには、消費経験値{1}を支払う、その際に成長点{2}を得る。", RulePositivePattern, RulePositivePattern, RulePositivePattern);
-        rules.Add(EffectContentType.ItemUseRecoveryAndState, "〈{0}〉を使用した時、自身は{1}が{2}回復する。さらに《{3}》状態になる。", RuleNamePattern, RuleResourcePattern, RulePositivePattern, RuleNamePattern);
+        rules.Add(EffectContentType.ItemUseRecoveryAndBuff, "〈{0}〉を使用した時、自身は{1}が{2}回復する。さらに《{3}》状態になる。", RuleNamePattern, RuleResourcePattern, RulePositivePattern, RuleNamePattern);
         rules.Add(EffectContentType.CriticalFumbleThresholds, "行為判定を行う際、クリティカルになるダイスは{0}、ファンブルになるダイスは{1}される。", RuleSignedPattern, RuleSignedPattern);
         rules.Add(EffectContentType.ChooseTaggedSkills, "〈{0}〉スキルを{1}つ選んで習得しても良い。", RuleNamePattern, RulePositivePattern);
         rules.Add(EffectContentType.OwnTurnCheckTargetDelta, "{0}ターン目の自身のターン開始時、あらゆる行為判定の目標値は{1}される。", RulePositivePattern, RuleSignedPattern);

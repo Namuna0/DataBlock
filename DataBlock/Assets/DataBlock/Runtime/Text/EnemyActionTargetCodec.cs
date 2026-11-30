@@ -13,9 +13,9 @@ public static partial class EnemyTextConverter
         if (reference.Success) { step.TargetSelector = EnemyActionTargetSelector.AreaSkillDeclarer; step.TargetReference = reference.Groups[1].Value; return; }
         if (target == "進行ロールを行った代表者") { step.TargetSelector = EnemyActionTargetSelector.ProgressRepresentative; return; }
 
-        AddTargetFilter(step, ref target, @"《([^》]+)》スタックを([0-9]+)以上持つ", EnemyTargetFilterType.StateStacksAtLeast);
-        AddTargetFilter(step, ref target, @"《([^》]+)》状態ではない", EnemyTargetFilterType.WithoutState);
-        AddTargetFilter(step, ref target, @"《([^》]+)》状態の", EnemyTargetFilterType.State);
+        AddTargetFilter(step, ref target, @"《([^》]+)》スタックを([0-9]+)以上持つ", EnemyTargetFilterType.BuffStacksAtLeast);
+        AddTargetFilter(step, ref target, @"《([^》]+)》状態ではない", EnemyTargetFilterType.WithoutBuff);
+        AddTargetFilter(step, ref target, @"《([^》]+)》状態の", EnemyTargetFilterType.Buff);
         AddTargetFilter(step, ref target, @"種族(?:が)?〈([^〉]+)〉(?:のいずれかの|の)?", EnemyTargetFilterType.Race);
         AddTargetFilter(step, ref target, @"〈([^〉]+)〉(?:の)?", EnemyTargetFilterType.Category);
         AddTargetFilter(step, ref target, @"HPが([0-9]+)以下(?:の)?", EnemyTargetFilterType.HpAtMost);
@@ -82,7 +82,7 @@ public static partial class EnemyTextConverter
         foreach (var filter in step.TargetFilters)
         {
             if (filter == null || filter.Values == null) throw new InvalidOperationException("行動対象の条件が空です。");
-            if (filter.Type == EnemyTargetFilterType.StateStacksAtLeast)
+            if (filter.Type == EnemyTargetFilterType.BuffStacksAtLeast)
             {
                 if (filter.Values.Count != 2) throw new InvalidOperationException("スタック条件には状態名と下限が必要です。");
                 prefix += "《" + Token(filter.Values[0], "状態名", "《》、,") + "》スタックを" +
@@ -96,8 +96,8 @@ public static partial class EnemyTextConverter
             string value = string.Join(", ", filter.Values.Select(v => Token(v, "対象条件", "〈〉《》、,")));
             switch (filter.Type)
             {
-                case EnemyTargetFilterType.State: prefix += "《" + Need(value, "状態名") + "》状態の"; break;
-                case EnemyTargetFilterType.WithoutState: prefix += "《" + Need(value, "状態名") + "》状態ではない"; break;
+                case EnemyTargetFilterType.Buff: prefix += "《" + Need(value, "状態名") + "》状態の"; break;
+                case EnemyTargetFilterType.WithoutBuff: prefix += "《" + Need(value, "状態名") + "》状態ではない"; break;
                 case EnemyTargetFilterType.Category: prefix += "〈" + Need(value, "カテゴリー") + "〉の"; break;
                 case EnemyTargetFilterType.Race: prefix += "種族が〈" + Need(value, "種族") + "〉のいずれかの"; break;
                 case EnemyTargetFilterType.HpAtMost: prefix += "HPが" + Number(value, 0, "対象HP上限") + "以下の"; break;

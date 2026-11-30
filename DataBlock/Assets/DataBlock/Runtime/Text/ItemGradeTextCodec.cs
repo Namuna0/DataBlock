@@ -12,9 +12,9 @@ public static partial class ItemTextConverter
             { ItemGradeEffect.RecoveryPercentagePoints, new DataBlockSentencePattern("RecoveryPercentagePoints", "回復値{0}%", @"[+-][0-9]+") },
             { ItemGradeEffect.ElementBonusMultiplier, new DataBlockSentencePattern("ElementBonusMultiplier",
                 "このアクティブ効果による属性値B上昇は×{0}倍に変化。", @"[0-9]+(?:\.[0-9]+)?") },
-            { ItemGradeEffect.OptionalRemoveState, new DataBlockSentencePattern("OptionalRemoveState",
+            { ItemGradeEffect.OptionalRemoveBuff, new DataBlockSentencePattern("OptionalRemoveBuff",
                 "対象の《{0}》状態を解除する事が出来る。", @"[^《》]+") },
-            { ItemGradeEffect.OptionalRemoveStateOnCheck, new DataBlockSentencePattern("OptionalRemoveStateOnCheck",
+            { ItemGradeEffect.OptionalRemoveBuffOnCheck, new DataBlockSentencePattern("OptionalRemoveBuffOnCheck",
                 "対象は行為判定{0} 目標値{1}を行い、成功で《{2}》状態を解除する事が出来る。", @"[^。\s]+", @"[0-9]+", @"[^《》]+") }
         };
 

@@ -178,7 +178,7 @@ public static class RulebookCsv
                 var definition = item.Equipment;
                 bool noEffect = string.IsNullOrWhiteSpace(definition.Flavor) && string.IsNullOrEmpty(definition.WeaponPowerFormula) &&
                     definition.WeaponModes.Count == 0 && definition.EffectGroups.Count == 0 && definition.Skills.Count == 0 &&
-                    definition.States.Count == 0 && definition.GradeAdjustments.Count == 0;
+                    definition.Buffs.Count == 0 && definition.GradeAdjustments.Count == 0;
                 if (noEffect && lines.Any(s => s == "【装備効果】" || s == "【設置効果】" || s == "【パッシブ効果】"))
                     return Exclude(name, "装備の効果欄が空欄です。");
                 if (noEffect && definition.EquipSlots.Count == 0 && definition.EquipRequirements.Count == 0 &&

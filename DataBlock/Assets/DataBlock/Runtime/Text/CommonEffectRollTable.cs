@@ -8,24 +8,24 @@ internal static class CommonEffectRollTable
 {
     private static readonly DataBlockSentencePattern[] TableTriggers =
     {
-        new DataBlockSentencePattern("TargetStateFromAchievement", "達成値が次の時、対象に{0}ターン状態を付与する。", Quantity),
-        new DataBlockSentencePattern("TargetStateFromTargetRoll", "対象はダイスロール1d{0}を行い、{1}ターンの間次の状態が付与される。", Quantity, Quantity),
+        new DataBlockSentencePattern("TargetBuffFromAchievement", "達成値が次の時、対象に{0}ターン状態を付与する。", Quantity),
+        new DataBlockSentencePattern("TargetBuffFromTargetRoll", "対象はダイスロール1d{0}を行い、{1}ターンの間次の状態が付与される。", Quantity, Quantity),
         new DataBlockSentencePattern("EnemyDrop", "自身がエネミーのドロップロールを行う際、1体につきダイスロールを行いアイテムを獲得する。"),
         new DataBlockSentencePattern("FullRecoveryInArea", "自身が〈{0}〉で{1}を全回復した時、1d{2}のダイスロールを行い以下の効果を適用しても良い。", TagName, ResourceCode, Quantity),
-        new DataBlockSentencePattern("PhaseState", "{0}フェーズ時、1d{1}のダイスロールの結果に応じて自身は[xx]状態になる。", BonusName, Quantity),
+        new DataBlockSentencePattern("PhaseBuff", "{0}フェーズ時、1d{1}のダイスロールの結果に応じて自身は[xx]状態になる。", BonusName, Quantity),
         new DataBlockSentencePattern("AreaChange", "自身はエリアを変更する時、1d{0}のダイスロールを行ってもよい。", Quantity)
     };
     private static readonly DataBlockSentencePattern[] TableOutcomes =
     {
         new DataBlockSentencePattern("Item", "《{0}》〈{1}〉×{2}", TagName, TagName, Quantity),
-        new DataBlockSentencePattern("State", "《{0}》", TagName),
-        new DataBlockSentencePattern("PermanentState", "自身は永続的に《{0}》状態になる。", TagName),
+        new DataBlockSentencePattern("Buff", "《{0}》", TagName),
+        new DataBlockSentencePattern("PermanentBuff", "自身は永続的に《{0}》状態になる。", TagName),
         new DataBlockSentencePattern("ClearPermanent", "自身に付与されている永続効果を一つ選んで解除する。"),
         new DataBlockSentencePattern("None", "何もなし。")
     };
 
     internal static bool TryRead(string header, string[] lines, ref int index, int end,
-        Func<string, bool> readState, out List<EffectContent> effects)
+        Func<string, bool> readBuff, out List<EffectContent> effects)
     {
         effects = null;
         header = header.Replace("行ってもいよい", "行ってもよい");
@@ -56,7 +56,7 @@ internal static class CommonEffectRollTable
                 int split = body.IndexOf('。');
                 if (split >= 0 && split + 1 < body.Length)
                 {
-                    if (!readState(body.Substring(split + 1)))
+                    if (!readBuff(body.Substring(split + 1)))
                         throw new InvalidOperationException("ロール結果に続く状態定義が不正です：" + body);
                     body = body.Substring(0, split + 1);
                 }
@@ -70,17 +70,17 @@ internal static class CommonEffectRollTable
             else
             {
                 var template = M(line, @"^xx([^〈【】]+)((?:〈[^〉]+〉)+)[：:](.*\[xxB\].+)$");
-                if (!template.Success || effects[0].Parameters[0] != "PhaseState") break;
+                if (!template.Success || effects[0].Parameters[0] != "PhaseBuff") break;
                 string suffix = template.Groups[1].Value;
-                foreach (var state in effects.Skip(1).Where(e => e.Parameters[0] == "State"))
+                foreach (var buff in effects.Skip(1).Where(e => e.Parameters[0] == "Buff"))
                 {
-                    string stateName = state.Parameters[3];
-                    if (!stateName.EndsWith(suffix, StringComparison.Ordinal) || stateName.Length <= suffix.Length)
-                        throw new InvalidOperationException("状態名がロール表のひな型と一致しません：" + stateName);
-                    string stat = stateName.Substring(0, stateName.Length - suffix.Length);
-                    string definition = stateName + "効果" + template.Groups[2].Value + "：" +
+                    string buffName = buff.Parameters[3];
+                    if (!buffName.EndsWith(suffix, StringComparison.Ordinal) || buffName.Length <= suffix.Length)
+                        throw new InvalidOperationException("状態名がロール表のひな型と一致しません：" + buffName);
+                    string stat = buffName.Substring(0, buffName.Length - suffix.Length);
+                    string definition = buffName + "効果" + template.Groups[2].Value + "：" +
                         template.Groups[3].Value.Replace("[xxB]", "[" + stat + "B]");
-                    if (!readState(definition)) throw new InvalidOperationException("未対応の状態定義です：" + definition);
+                    if (!readBuff(definition)) throw new InvalidOperationException("未対応の状態定義です：" + definition);
                 }
                 index = next;
                 break;
@@ -91,7 +91,7 @@ internal static class CommonEffectRollTable
         return true;
     }
 
-    internal static string Write(IReadOnlyList<EffectContent> effects, HashSet<string> referencedStates = null)
+    internal static string Write(IReadOnlyList<EffectContent> effects, HashSet<string> referencedBuffs = null)
     {
         if (effects == null || effects.Count == 0 || effects[0]?.Type != EffectContentType.RollTable)
             throw new InvalidOperationException("ロール表の発動条件がありません。");
@@ -101,9 +101,9 @@ internal static class CommonEffectRollTable
         string first = trigger.Write(header.Skip(1).ToArray());
         var result = new List<string> { first };
         bool dropped = trigger.Key == "EnemyDrop";
-        bool fromAchievement = trigger.Key == "TargetStateFromAchievement";
-        bool targetRoll = trigger.Key == "TargetStateFromTargetRoll";
-        bool stateOnly = fromAchievement || targetRoll || trigger.Key == "PhaseState";
+        bool fromAchievement = trigger.Key == "TargetBuffFromAchievement";
+        bool targetRoll = trigger.Key == "TargetBuffFromTargetRoll";
+        bool buffOnly = fromAchievement || targetRoll || trigger.Key == "PhaseBuff";
         int die = fromAchievement ? int.MaxValue : dropped ? 100 : Number(targetRoll ? header[1] : header.Last(), 1, "ダイスの面数");
         var tiers = new List<(int Min, int Max)>();
         var ranges = new List<(int Min, int Max)>();
@@ -129,10 +129,10 @@ internal static class CommonEffectRollTable
             CheckTableRange(ranges, min, upper);
             var outcome = TableOutcomes.FirstOrDefault(t => t.Key == p[0]);
             if (outcome == null || (dropped && p[0] != "Item" && p[0] != "None") ||
-                (stateOnly && p[0] != "State" && p[0] != "None"))
+                (buffOnly && p[0] != "Buff" && p[0] != "None"))
                 throw new InvalidOperationException("ロール表の結果の種類が不正です。");
             string body = outcome.Write(p.Skip(3).ToArray());
-            if (p[0] == "PermanentState" || p[0] == "State") referencedStates?.Add(p[3]);
+            if (p[0] == "PermanentBuff" || p[0] == "Buff") referencedBuffs?.Add(p[3]);
             result.Add("- " + p[1] + (upper == min ? "" : "～" + p[2]) + "：" + body);
         }
         if (ranges.Count == 0) throw new InvalidOperationException("ロール表に結果がありません。");

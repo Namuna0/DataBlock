@@ -99,7 +99,7 @@ internal sealed class RacialSkillTextConverterTests
         Assert.That(collapse.Contents.Single().Parameters, Is.EqualTo(new[] { "Self", "戦闘不能" }));
 
         SkillBody echo = skills["エレメンタルエコー"].Skill;
-        EffectDefinition gainDefinition = echo.Effects.Single(x => x.Contents.Any(c => c.Type == EffectContentType.GainMappedStateStacks));
+        EffectDefinition gainDefinition = echo.Effects.Single(x => x.Contents.Any(c => c.Type == EffectContentType.GainMappedBuffStacks));
         Assert.That(gainDefinition.Triggers.Single().Timing, Is.EqualTo(TriggerTiming.ActionActivated));
         Assert.That(gainDefinition.Triggers.Single().Conditions.And.Single(x => x.Type == ConditionType.ActionCategory).Parameters,
             Is.EqualTo(new[] { "精霊魔法" }));
@@ -113,7 +113,7 @@ internal sealed class RacialSkillTextConverterTests
         EffectDefinition reduction = echo.Overrides.Single(x => x.Contents.Any(c => c.Type == EffectContentType.ReduceResourceCostPerMappedStacks));
         Assert.That(reduction.Contents.Single().Parameters, Is.EqualTo(new[] { "Self", "ACT", "顕現", "3", "1", "One" }));
         Assert.That(reduction.Triggers.Single().Timing, Is.EqualTo(TriggerTiming.ResourceCost));
-        EffectDefinition recovery = echo.Effects.Single(x => x.Triggers.Any(t => t.Timing == TriggerTiming.StateStackChanged));
+        EffectDefinition recovery = echo.Effects.Single(x => x.Triggers.Any(t => t.Timing == TriggerTiming.BuffStackChanged));
         Assert.That(recovery.Triggers.Single().Conditions.And.Single().Parameters,
             Is.EqualTo(new[] { "Self", "顕現", "3", "One" }));
         Assert.That(recovery.Contents.Single().Parameters, Is.EqualTo(new[] { "Self", "ACT", "1" }));
@@ -192,13 +192,13 @@ internal sealed class RacialSkillTextConverterTests
 
         Assert.That(SkillTextConverter.Normalize(normalized), Is.EqualTo(normalized));
         Assert.That(parsed.Skill.Effects.SelectMany(x => x.Contents)
-            .Count(x => x.Type == EffectContentType.GainMappedStateStacks), Is.EqualTo(2));
+            .Count(x => x.Type == EffectContentType.GainMappedBuffStacks), Is.EqualTo(2));
         Assert.That(parsed.Skill.Overrides.SelectMany(x => x.Contents)
             .Count(x => x.Type == EffectContentType.ReduceResourceCostPerMappedStacks), Is.EqualTo(2));
-        Assert.That(parsed.Skill.Effects.Count(x => x.Triggers.Any(t => t.Timing == TriggerTiming.StateStackChanged)), Is.EqualTo(2));
+        Assert.That(parsed.Skill.Effects.Count(x => x.Triggers.Any(t => t.Timing == TriggerTiming.BuffStackChanged)), Is.EqualTo(2));
 
         List<EffectDefinition> recoveries = parsed.Skill.Effects
-            .Where(x => x.Triggers.Any(t => t.Timing == TriggerTiming.StateStackChanged)).ToList();
+            .Where(x => x.Triggers.Any(t => t.Timing == TriggerTiming.BuffStackChanged)).ToList();
         int first = parsed.Skill.Effects.IndexOf(recoveries[0]);
         int second = parsed.Skill.Effects.IndexOf(recoveries[1]);
         parsed.Skill.Effects[first] = recoveries[1];
