@@ -44,7 +44,7 @@ internal sealed class TitleTextConverterTests
         var export = new DataBlockJsonExport();
         var main = export.Main(data);
         Assert.That(main.ToJsonString(), Does.Not.Contain("\"States\"").And.Not.Contain("\"Summons\""));
-        Assert.That(export.States.ToArray().Count, Is.EqualTo(1));
+        Assert.That(export.Buff.ToArray().Count, Is.EqualTo(1));
         Assert.That((string)export.Summons.ToArray()[0]["Name"], Is.EqualTo("水鳥"));
     }
 

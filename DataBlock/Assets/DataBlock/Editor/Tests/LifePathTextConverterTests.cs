@@ -89,7 +89,7 @@ internal sealed class LifePathTextConverterTests
             var preview = ((LifePathDataBlockEditor)editor).JsonPreview;
             Assert.That((string)JsonNode.Parse(preview.Main)["Definition"]["Skill"]["Name"], Is.EqualTo("旅育ち"));
             Assert.That(preview.Main, Does.Not.Contain("\"States\"").And.Not.Contain("\"Summons\""));
-            Assert.That((string)JsonNode.Parse(preview.States)[0]["Name"], Is.EqualTo("守護"));
+            Assert.That((string)JsonNode.Parse(preview.Buff)[0]["Name"], Is.EqualTo("守護"));
             Assert.That((string)JsonNode.Parse(preview.Summons)[0]["Name"], Is.EqualTo("使い魔"));
         }
         finally

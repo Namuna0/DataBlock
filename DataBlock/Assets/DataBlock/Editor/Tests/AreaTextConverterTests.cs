@@ -155,7 +155,7 @@ internal sealed class AreaTextConverterTests
         Assert.That(JsonNode.DeepEquals(exported, full), Is.True);
         Assert.That(preview.Main, Does.Not.Contain("\"States\"").And.Not.Contain("\"Summons\""));
         CollectionAssert.AreEquivalent(new[] { "濃霧", "気絶" },
-            JsonNode.Parse(preview.States).AsArray().Select(s => (string)s["Name"]));
+            JsonNode.Parse(preview.Buff).AsArray().Select(s => (string)s["Name"]));
         Assert.That((string)JsonNode.Parse(preview.Summons)[0]["Name"], Is.EqualTo("岩塊"));
     }
 }

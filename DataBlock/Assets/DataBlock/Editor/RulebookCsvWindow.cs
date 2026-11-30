@@ -148,13 +148,13 @@ internal sealed class RulebookCsvWindow : EditorWindow
 
     private void Export()
     {
-        string parent = EditorUtility.OpenFolderPanel("本体・サモン・状態のJSONを保存するフォルダー", "", "");
+        string parent = EditorUtility.OpenFolderPanel("本体・サモン・BuffのJSONを保存するフォルダー", "", "");
         if (parent.Length == 0) return;
         try
         {
             var export = new DataBlockJsonExport();
             string folder = ExportFiles(parent, Path.GetFileNameWithoutExtension(fileName), cells, export);
-            var conflicts = export.Summons.Conflicts.Concat(export.States.Conflicts).ToArray();
+            var conflicts = export.Summons.Conflicts.Concat(export.Buff.Conflicts).ToArray();
             string note = conflicts.Length == 0 ? "" : "\n同名で内容が異なる定義（出典付き）\n" + string.Join("、", conflicts);
             EditorUtility.DisplayDialog("JSONの出力が完了しました", folder + note, "閉じる");
         }
@@ -170,8 +170,8 @@ internal sealed class RulebookCsvWindow : EditorWindow
             var utf8 = new UTF8Encoding(false);
             using (var main = new StreamWriter(Path.Combine(staging, "data.json"), false, utf8))
             using (var summons = new StreamWriter(Path.Combine(staging, "summons.json"), false, utf8))
-            using (var states = new StreamWriter(Path.Combine(staging, "states.json"), false, utf8))
-                export.WriteCsv(main, summons, states, entries);
+            using (var buff = new StreamWriter(Path.Combine(staging, "buff.json"), false, utf8))
+                export.WriteCsv(main, summons, buff, entries);
 
             // Publish all three completed files together, including on repeated exports.
             for (int n = 1; ; n++)

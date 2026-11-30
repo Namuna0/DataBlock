@@ -58,7 +58,7 @@ internal sealed class EquipmentTextConverterTests
         var main = export.Main(data)["Equipment"].AsObject();
         Assert.That(main.ContainsKey("States"), Is.False);
         Assert.That((string)main["EffectGroups"][0]["Effects"][2]["Parameters"][3], Is.EqualTo("安息"));
-        Assert.That((string)export.States.ToArray()[0]["Name"], Is.EqualTo("安息"));
+        Assert.That((string)export.Buff.ToArray()[0]["Name"], Is.EqualTo("安息"));
         string built = EquipmentTextConverter.Build(data);
         Assert.That(EquipmentTextConverter.Normalize(built), Is.EqualTo(built));
         Assert.Throws<InvalidOperationException>(() => EquipmentTextConverter.Parse(text.Replace("- 1～3", "- 1～4")));
@@ -510,8 +510,8 @@ internal sealed class EquipmentTextConverterTests
         var export = new DataBlockJsonExport();
         export.Main(skillData);
         export.Main(itemData);
-        Assert.That(export.States.ToArray().Count, Is.EqualTo(1));
-        Assert.That(export.States.Conflicts, Is.Empty);
+        Assert.That(export.Buff.ToArray().Count, Is.EqualTo(1));
+        Assert.That(export.Buff.Conflicts, Is.Empty);
         Assert.That(JsonUtility.ToJson(SkillTextConverter.Parse(SkillTextConverter.Build(skillData))), Is.EqualTo(JsonUtility.ToJson(skillData)));
         Assert.That(JsonUtility.ToJson(EquipmentTextConverter.Parse(EquipmentTextConverter.Build(itemData))), Is.EqualTo(JsonUtility.ToJson(itemData)));
     }
@@ -613,7 +613,7 @@ internal sealed class EquipmentTextConverterTests
         Assert.That(StateEffects(data.Equipment.States.Single()).Count(), Is.EqualTo(2));
         var preview = new DataBlockJsonPreview(data);
         Assert.That(preview.Main, Does.Not.Contain("0.75"));
-        Assert.That(preview.States, Does.Contain("0.75"));
+        Assert.That(preview.Buff, Does.Contain("0.75"));
         string rebuilt = EquipmentTextConverter.Build(data);
         Assert.That(EquipmentTextConverter.Normalize(rebuilt), Is.EqualTo(rebuilt));
         Assert.Throws<InvalidOperationException>(() => EquipmentTextConverter.Parse(item.Replace("音色〈マインド〉", "別名〈マインド〉")));

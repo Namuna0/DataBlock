@@ -180,7 +180,7 @@ SkillCatalog catalog = SkillCatalog.FromShards(shards);
 
 ## 獣人系の13件と追加文型
 
-`Editor/Tests/Fixtures/BeastfolkSkills.txt` は、犬人・狼・狐・狸・熊の13件を保持します。実運用では1件ずつInspectorの構文統一→シリアライズセット→再構築→JSON出力を行います。JSONのルートは `Skill / Summons / States`、enumの既存数値は変更しません。
+`Editor/Tests/Fixtures/BeastfolkSkills.txt` は、犬人・狼・狐・狸・熊の13件を保持します。実運用では1件ずつInspectorの構文統一→シリアライズセット→再構築→JSON出力を行います。JSON出力は本体（`data.json`）、サモン（`summons.json`）、Buff（`buff.json`）に分かれます。
 
 - 罠は `Summons` の〈罠〉定義として保存し、`PlaceTrap` で参照します。ペットと異なりHP最大値を必須とせず、`RemoveSummon` は罠のDeclaration・AfterSkillResolutionでのみ有効です。
 - `ReactionTarget`: `[行動カテゴリー, Self, Source]`、または `[行動カテゴリー, Ally, Receiver, Automatic]`。自身に対する行動への反応と、味方への行動に反応する自動発動を区別します。

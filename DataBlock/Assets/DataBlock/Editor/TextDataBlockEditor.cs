@@ -78,7 +78,7 @@ public abstract class TextDataBlockEditor<TData> : Editor where TData : class
                 case Operation.Json:
                     if (Data == null) throw new InvalidOperationException("出力するシリアライズデータがありません。");
                     JsonPreview = new DataBlockJsonPreview(Data);
-                    _message = "本体・サモン・状態のJSONを出力しました。";
+                    _message = "本体・サモン・BuffのJSONを出力しました。";
                     break;
                 default:
                     throw new InvalidOperationException("未対応の操作です。");
@@ -110,22 +110,22 @@ public abstract class TextDataBlockEditor<TData> : Editor where TData : class
 }
 internal sealed class DataBlockJsonPreview
 {
-    internal readonly string Main, Summons, States;
-    private Vector2 mainScroll, summonsScroll, statesScroll;
+    internal readonly string Main, Summons, Buff;
+    private Vector2 mainScroll, summonsScroll, buffScroll;
 
     internal DataBlockJsonPreview(object data)
     {
         var export = new DataBlockJsonExport();
         Main = DataBlockJsonExport.Format(export.Main(data), true);
         Summons = DataBlockJsonExport.Format(export.Summons.ToArray(), true);
-        States = DataBlockJsonExport.Format(export.States.ToArray(), true);
+        Buff = DataBlockJsonExport.Format(export.Buff.ToArray(), true);
     }
 
     internal void Draw()
     {
         DrawField("本体 JSON", Main, ref mainScroll);
         DrawField("サモン JSON", Summons, ref summonsScroll);
-        DrawField("状態 JSON", States, ref statesScroll);
+        DrawField("Buff JSON", Buff, ref buffScroll);
     }
 
     private static void DrawField(string label, string json, ref Vector2 scroll)

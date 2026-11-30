@@ -13,7 +13,7 @@ internal sealed class DataBlockJsonExportTests
         var main = JsonNode.Parse(preview.Main).AsObject();
         Assert.That(main.ContainsKey("Summons") || main.ContainsKey("States"), Is.False);
         main.Add("Summons", JsonNode.Parse(preview.Summons).AsArray());
-        main.Add("States", JsonNode.Parse(preview.States).AsArray());
+        main.Add("States", JsonNode.Parse(preview.Buff).AsArray());
         return JsonUtility.FromJson<SkillTextData>(main.ToJsonString());
     }
 
@@ -28,7 +28,7 @@ internal sealed class DataBlockJsonExportTests
         var preview = new DataBlockJsonPreview(enemy);
         var body = JsonNode.Parse(preview.Main)["Enemy"]["Traits"][0].AsObject();
         Assert.That(body.ContainsKey("States") || body.ContainsKey("Summons"), Is.False);
-        Assert.That((string)JsonNode.Parse(preview.States)[0]["Name"], Is.EqualTo("加護"));
+        Assert.That((string)JsonNode.Parse(preview.Buff)[0]["Name"], Is.EqualTo("加護"));
     }
 
     [Test]
@@ -50,7 +50,7 @@ internal sealed class DataBlockJsonExportTests
     public void EmptyDefinitionsAreSeparateEmptyArrays()
     {
         var preview = new DataBlockJsonPreview(new SkillTextData());
-        Assert.That(preview.States, Is.EqualTo("[]"));
+        Assert.That(preview.Buff, Is.EqualTo("[]"));
         Assert.That(preview.Summons, Is.EqualTo("[]"));
         Assert.That(ReadSkill(preview).Skill, Is.Not.Null);
     }
@@ -78,7 +78,7 @@ internal sealed class DataBlockJsonExportTests
             Assert.That(nested["Skill"]["Flavor"].GetValue<string>(), Is.EqualTo(skill.Skill.Flavor));
             Assert.That(nested.AsObject().ContainsKey("States") || nested.AsObject().ContainsKey("Summons"), Is.False);
             Assert.That((string)JsonNode.Parse(preview.Summons)[0]["Name"], Is.EqualTo("番人"));
-            var states = JsonNode.Parse(preview.States).AsArray();
+            var states = JsonNode.Parse(preview.Buff).AsArray();
             Assert.That(states.Select(s => (string)s["Name"]), Does.Contain("守護"));
             if (data == equipment)
             {
@@ -112,12 +112,12 @@ internal sealed class DataBlockJsonExportTests
             var summons = Read("summons");
             Assert.That(summons.Count, Is.EqualTo(1));
             Assert.That(summons[0].AsObject().ContainsKey("Sources"), Is.False);
-            var states = Read("states");
+            var states = Read("buff");
             Assert.That(states.Count, Is.EqualTo(2));
             Assert.That(states.Select(s => (string)s["Name"]), Is.EqualTo(new[] { "守護", "守護" }));
             Assert.That(states[0]["Sources"].AsArray().Select(s => (string)s["Name"]), Is.EqualTo(new[] { "甲", "乙" }));
             Assert.That((int)states[1]["Sources"][0]["Column"], Is.EqualTo(3));
-            Assert.That(export.States.Conflicts, Is.EqualTo(new[] { "守護" }));
+            Assert.That(export.Buff.Conflicts, Is.EqualTo(new[] { "守護" }));
             Assert.That(RulebookCsvWindow.ExportFiles(parent, "検証", cells, new DataBlockJsonExport()), Is.Not.EqualTo(folder));
 
             IEnumerable<RulebookCell> Interrupted()
